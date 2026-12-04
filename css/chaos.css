@@ -207,7 +207,9 @@
     width: 32px; height: 32px; border-radius: 4px; cursor: pointer; 
     display: flex; align-items: center; justify-content: center; font-size: 1rem;
     transition: all 0.2s;
+    padding: 0; /* o padding global dos botões espremia o ícone até sumir */
 }
+.packet-actions .svg-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .packet-actions button:hover { background: #58a6ff; color: #000; border-color: #58a6ff; }
 .btn-corrupt { color: #da3633 !important; border-color: #da3633 !important; }
 .btn-corrupt:hover { background: #da3633 !important; color: white !important; }
