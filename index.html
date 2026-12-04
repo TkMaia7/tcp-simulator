@@ -8,11 +8,11 @@
     <!-- Aplica o tema salvo antes de desenhar a página, para não piscar o tema escuro -->
     <script>try { if (localStorage.getItem("tcp-simulator-tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}</script>
 
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/lobby.css">
-    <link rel="stylesheet" href="css/simulator.css">
-    <link rel="stylesheet" href="css/chaos.css">
-    <link rel="stylesheet" href="css/guia.css">
+    <link rel="stylesheet" href="css/global.css?v=3">
+    <link rel="stylesheet" href="css/lobby.css?v=3">
+    <link rel="stylesheet" href="css/simulator.css?v=3">
+    <link rel="stylesheet" href="css/chaos.css?v=3">
+    <link rel="stylesheet" href="css/guia.css?v=3">
 </head>
 <body>
 
@@ -144,6 +144,14 @@
                         </div>
                     </div>
 
+                    <div class="diagrama-box">
+                        <div class="diagrama-cabecalho">
+                            <h3>Diagrama de Sequência</h3>
+                            <button id="btn-limpar-diagrama" class="secondary btn-pequeno">Limpar</button>
+                        </div>
+                        <div id="diagrama-sequencia" class="diagrama-corpo"></div>
+                    </div>
+
                     <button id="btn-open-chaos" class="btn-chaos-entry" disabled>
                         Abrir Laboratório do Caos
                     </button>
@@ -238,10 +246,11 @@
                 <li>O SEQ avança o número de <strong>bytes</strong> enviados. Letras com acento ocupam 2 bytes: "ação" tem 4 letras e 6 bytes.</li>
             </ul>
 
-            <h3>4. Ler o Inspetor e o Histórico</h3>
+            <h3>4. Ler o Inspetor, o Histórico e o Diagrama</h3>
             <ul>
                 <li>O <strong>Inspetor de Pacotes</strong> mostra o cabeçalho do último segmento: portas, SEQ, ACK, tamanho (LEN) e flags.</li>
                 <li>O <strong>Histórico de eventos</strong> registra cada segmento enviado (TX, azul), recebido (RX, verde) e cada mudança de estado (amarelo).</li>
+                <li>O <strong>Diagrama de sequência</strong> desenha a conversa como nos livros: uma linha vertical para cada lado, o tempo descendo e uma seta inclinada para cada segmento, com tipo, SEQ e ACK. As mudanças de estado aparecem ao lado de cada linha. Compare com as figuras do capítulo de TCP.</li>
             </ul>
 
             <h3>5. Encerrar a conexão</h3>
@@ -266,14 +275,15 @@
     </dialog>
 
     <!-- Ordem importa: cada arquivo usa o que os anteriores definem -->
-    <script src="js/util.js"></script>
-    <script src="js/tema.js"></script>
-    <script src="js/tcp.js"></script>
-    <script src="js/protocolo-laboratorio.js"></script>
-    <script src="js/simulador.js"></script>
-    <script src="js/laboratorio.js"></script>
-    <script src="js/rede.js"></script>
-    <script src="js/parceiro-virtual.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/util.js?v=3"></script>
+    <script src="js/tema.js?v=3"></script>
+    <script src="js/tcp.js?v=3"></script>
+    <script src="js/protocolo-laboratorio.js?v=3"></script>
+    <script src="js/diagrama.js?v=3"></script>
+    <script src="js/simulador.js?v=3"></script>
+    <script src="js/laboratorio.js?v=3"></script>
+    <script src="js/rede.js?v=3"></script>
+    <script src="js/parceiro-virtual.js?v=3"></script>
+    <script src="js/main.js?v=3"></script>
 </body>
 </html>

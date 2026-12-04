@@ -88,13 +88,13 @@
 /* Grupo de campos de input (Nome, Senha) */
 .input-group { margin-bottom: 15px; width: 100%; }
 .input-group label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--cor-texto-secundario); font-weight: bold; }
-.input-group input { width: 100%; padding: 12px; background: var(--cor-fundo); border: 1px solid var(--cor-borda); color: #fff; border-radius: 4px; box-sizing: border-box; font-size: 1rem; transition: border-color 0.2s; }
-.input-group input:focus { border-color: var(--cor-azul); outline: none; box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1); }
+.input-group input { width: 100%; padding: 12px; background: var(--cor-fundo); border: 1px solid var(--cor-borda); color: var(--cor-texto); border-radius: 4px; box-sizing: border-box; font-size: 1rem; transition: border-color 0.2s; }
+.input-group input:focus { border-color: var(--cor-azul); outline: none; box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2); }
 
 /* CONTROLES E BOTÕES DO LOBBY */
 
 /* Container dos botões de ação */
-.lobby-actions { display: flex; gap: 10px; margin-top: 25px; }
+.lobby-actions { display: flex; gap: 12px; margin-top: 25px; }
 .lobby-actions button { flex: 1; }
 
 /* Estilos específicos dos botões */
@@ -104,9 +104,10 @@
 .btn-exit { background-color: var(--cor-vermelho); border-color: var(--cor-vermelho-claro); color: white; }
 .btn-exit:hover { background-color: var(--cor-vermelho-escuro); }
 
+/* Modo solo: abaixo dos botões de sala, com o mesmo espaçamento entre eles */
+.btn-solo { width: 100%; margin-top: 12px; }
+
 /* Mensagem de status/erro do lobby */
-/* Modo solo: abaixo dos botões de sala, com menos destaque */
-.btn-solo { width: 100%; margin-top: 10px; }
 
 #lobby-msg { margin-top: 15px; text-align: center; font-size: 0.8rem; min-height: 20px; font-weight: bold; }
 

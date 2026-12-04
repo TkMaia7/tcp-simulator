@@ -181,3 +181,35 @@
     .chat-window { height: 150px; }
     .inspector-box { min-height: 300px; }
 }
+/* DIAGRAMA DE SEQUÊNCIA (js/diagrama.js) */
+
+.diagrama-box {
+    background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 8px;
+    padding: 12px 15px; display: flex; flex-direction: column;
+}
+.diagrama-cabecalho {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--cor-borda); padding-bottom: 8px; margin-bottom: 8px;
+}
+.diagrama-cabecalho h3 { margin: 0; font-size: 1rem; color: var(--cor-texto); }
+.btn-pequeno { padding: 4px 10px; font-size: 0.75rem; }
+
+/* Altura fixa: o diagrama cresce para baixo e a caixa rola até o fim */
+.diagrama-corpo { height: 260px; overflow-y: auto; background: var(--cor-fundo); border-radius: 4px; }
+.diagrama-svg { display: block; width: 100%; font-family: var(--fonte-mono); }
+
+.diagrama-nome { font-size: 12px; font-weight: bold; fill: var(--cor-azul); }
+.diagrama-linha-de-vida { stroke: var(--cor-borda); stroke-width: 2; stroke-dasharray: 4 3; }
+.diagrama-ponta { fill: var(--cor-texto-secundario); }
+
+/* Cada tipo de segmento tem a cor do seu pacote no cabo */
+.diagrama-seta { stroke-width: 1.6; stroke: var(--cor-texto-secundario); }
+.diagrama-rotulo { font-size: 9px; fill: var(--cor-texto); }
+.diagrama-seta.SYN { stroke: var(--cor-laranja); }
+.diagrama-seta.SYN-ACK { stroke: var(--cor-amarelo); }
+.diagrama-seta.ACK { stroke: var(--cor-verde); }
+.diagrama-seta.DATA { stroke: var(--cor-azul); }
+.diagrama-seta.FIN { stroke: var(--cor-rosa); }
+.diagrama-seta.FIN-ACK { stroke: var(--cor-roxo); }
+
+.diagrama-estado { font-size: 9px; font-weight: bold; fill: var(--cor-amarelo); }
