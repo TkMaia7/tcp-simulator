@@ -1,0 +1,28 @@
+/* GUIA DE USO (janela <dialog> aberta pelo botão "?" do cabeçalho) */
+
+.guia {
+    width: min(720px, 92vw);
+    max-height: 85vh;
+    padding: 0;
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+    border: 1px solid var(--cor-borda);
+    border-radius: 10px;
+    box-shadow: var(--sombra-painel);
+}
+.guia::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+.guia-topo {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--cor-borda);
+    position: sticky; top: 0; background: var(--cor-superficie);
+}
+.guia-topo h2 { margin: 0; font-size: 1.3rem; color: var(--cor-azul); }
+
+.guia-conteudo { padding: 8px 24px 24px; line-height: 1.55; font-size: 0.95rem; }
+.guia-conteudo h3 { margin: 20px 0 6px; font-size: 1rem; color: var(--cor-texto); }
+.guia-conteudo p { color: var(--cor-texto-secundario); }
+.guia-conteudo ul { margin: 0; padding-left: 20px; }
+.guia-conteudo li { margin-bottom: 6px; }
+.guia-conteudo em { color: var(--cor-azul); font-style: normal; font-weight: 600; }
