@@ -81,7 +81,7 @@ Se aparecer "A porta 8000 já está em uso", outro servidor ainda está rodando:
 
 ## Publicação
 
-- **Site:** GitHub Pages, a partir do ramo `deploy-render`.
+- **Site:** GitHub Pages, a partir da raiz do ramo `main`.
 - **Servidor:** Render (plano gratuito), a partir do ramo `main`, em `wss://tcp-simulator.onrender.com/ws`. Sem uso, o serviço desliga e leva até cerca de 1 minuto para religar; o site avisa e reconecta sozinho.
 
 ## Licença
