@@ -105,6 +105,9 @@
 .btn-exit:hover { background-color: var(--cor-vermelho-escuro); }
 
 /* Mensagem de status/erro do lobby */
+/* Modo solo: abaixo dos botões de sala, com menos destaque */
+.btn-solo { width: 100%; margin-top: 10px; }
+
 #lobby-msg { margin-top: 15px; text-align: center; font-size: 0.8rem; min-height: 20px; font-weight: bold; }
 
 /* RESPONSIVIDADE */

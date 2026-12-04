@@ -74,16 +74,16 @@
     --sombra-cartao: 0 1px 3px rgba(31,35,40,0.12);
 }
 
-/* Botão de alternar tema, no canto superior direito do cabeçalho */
-.botao-tema {
-    position: absolute; top: 0; right: 0;
+/* Botões redondos do cabeçalho (guia e tema), no canto superior direito */
+.acoes-cabecalho { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }
+.botao-redondo {
     width: 36px; height: 36px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: var(--cor-superficie-elevada); color: var(--cor-texto-secundario);
     border: 1px solid var(--cor-borda); border-radius: 50%;
 }
-.botao-tema:hover { color: var(--cor-texto); border-color: var(--cor-texto-secundario); background: var(--cor-superficie-elevada) !important; }
-.botao-tema .svg-icon { width: 18px; height: 18px; }
+.botao-redondo:hover { color: var(--cor-texto); border-color: var(--cor-texto-secundario); background: var(--cor-superficie-elevada) !important; }
+.botao-redondo .svg-icon { width: 18px; height: 18px; }
 
 /* Ícones SVG: herdam a cor e o tamanho do texto ao redor */
 .svg-icon {
