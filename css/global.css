@@ -8,7 +8,7 @@
 
 /* Ícones SVG: herdam a cor e o tamanho do texto ao redor */
 .svg-icon {
-    width: 1.1em; height: 1.1em; vertical-align: -0.18em;
+    width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex-shrink: 0;
     fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 
