@@ -18,8 +18,8 @@ let synConsumido = false; // true depois que este lado já gastou 1 número de s
 // Tamanho da carga útil em BYTES (UTF-8), não em caracteres: "ação" = 4 caracteres, 6 bytes
 function tamanhoEmBytes(texto) { return texto ? new TextEncoder().encode(texto).length : 0; }
 
-// Configurações do Laboratório de Caos
-const PACKET_SPEED = 0.4;      
+// Configurações do Laboratório do Caos
+const PACKET_SPEED = 0.4;      // % do cabo percorrido a cada 16 ms (≈ 3,8 s de ponta a ponta)
 const TIMEOUT_DURATION = 10000;
 
 let simTime = 0;               
@@ -40,6 +40,19 @@ let chaosLoopId = null;
 
 let receiverBuffer = {}; 
 let nextExpectedSeq = 1000; 
+
+// ÍCONES SVG (no lugar de emojis, que aparecem diferentes em cada sistema operacional)
+const svg = (corpo) => `<svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">${corpo}</svg>`;
+const ICONES = {
+    play: svg('<polygon points="6 4 20 12 6 20 6 4"/>'),
+    pause: svg('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
+    lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    up: svg('<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>'),
+    down: svg('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'),
+    zap: svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
+    copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    trash: svg('<polyline points="3 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/>')
+};
 
 // ELEMENTOS DO DOM
 
@@ -76,7 +89,7 @@ const inspFlags = document.getElementById("insp-flags");
 const inspPayload = document.getElementById("insp-payload");
 const btnOpenChaos = document.getElementById("btn-open-chaos"); 
 
-// Laboratório de Caos (Interface)
+// Laboratório do Caos (Interface)
 const chaosScreen = document.getElementById("chaos-screen");
 const btnPauseToggle = document.getElementById("btn-pause-toggle");
 const btnFireBurst = document.getElementById("btn-fire-burst");
@@ -94,7 +107,10 @@ if(btnOpenChaos) btnOpenChaos.disabled = true;
 // Inicia a conexão WS e define o roteamento de todas as mensagens recebidas
 function conectarWS() {
     if(displayMyPort) displayMyPort.innerText = `Porta: ${myRealPort}`;
-    const url = "wss://tcp-simulator.onrender.com/ws";
+    // Aberto em localhost (teste local), usa o servidor local; no GitHub Pages, usa o servidor do Render
+    const host = window.location.hostname;
+    const local = (host === "localhost" || host === "127.0.0.1" || host === "");
+    const url = local ? "ws://localhost:8000" : "wss://tcp-simulator.onrender.com/ws";
     ws = new WebSocket(url);
 
     ws.onopen = () => { lobbyMsg.innerText = "Conectado. Carregando salas..."; lobbyMsg.style.color = "#3fb950"; };
@@ -116,18 +132,22 @@ function conectarWS() {
                     } else {
                         logSistema("Entrou como GUEST.");
                         notificarConexaoEstabelecida();
+                        anunciarPorta(); // o HOST já está na sala e recebe a porta deste lado
                     }
                     break;
                 case "ERROR": mostrarErroLobby(msg.message); break;
-                
-                // Mensagens de Conexão P2P
-                case "PEER_JOINED": logSistema("Parceiro entrou!"); notificarConexaoEstabelecida(); break;
-                case "PEER_LEFT": 
-                    if(isChaosMode) toggleChaosMode(false, false);
-                    mostrarModalDesconexao(); 
-                    break;
 
-                // Mensagens do Laboratório de Caos
+                // Mensagens de Conexão P2P
+                case "PEER_JOINED": logSistema("Parceiro entrou!"); notificarConexaoEstabelecida(); anunciarPorta(); break;
+                case "PEER_LEFT":
+                    if(isChaosMode) toggleChaosMode(false, false);
+                    definirPortaParceiro(null);
+                    mostrarModalDesconexao();
+                    break;
+                // Cada lado informa a sua porta ao entrar na sala, como um cliente que já conhece a porta do serviço antes do SYN
+                case "PORT_INFO": definirPortaParceiro(msg.port); break;
+
+                // Mensagens do Laboratório do Caos
                 case "CHAOS_SYNC": 
                     const action = msg.payload ? msg.payload.action : msg.action;
                     if(action === "OPEN") openChaosLab(false);
@@ -161,6 +181,16 @@ function conectarWS() {
         } catch (e) { console.error(e); }
     };
     ws.onerror = () => mostrarErroLobby("Erro de Conexão com o servidor.");
+}
+
+// PORTAS: cada cliente sorteia sua porta (myRealPort) e informa ao parceiro; ela vira a porta de destino dos segmentos
+let peerPort = null;
+const displayPeerPort = document.getElementById("display-peer-port");
+function anunciarPorta() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "PORT_INFO", port: myRealPort, original_sender_id: myId })); }
+function definirPortaParceiro(porta) {
+    peerPort = porta;
+    if (displayPeerPort) displayPeerPort.innerText = porta ? `Porta: ${porta}` : "Porta: ...";
+    if (porta) logSistema(`Porta do parceiro: ${porta}`);
 }
 
 // Envia mensagens de controle do modo Caos para o servidor
@@ -200,9 +230,10 @@ function entrarNoSimulador(id) { currentRoom = id; lobbyScreen.style.display="no
 
 // Máquina de estados que processa pacotes recebidos no modo normal
 function processarRecebimento(pacote) {
-    let seq = Number(pacote.tcp_seq); 
+    let seq = Number(pacote.tcp_seq);
+    if (!peerPort && pacote.tcp_sport) definirPortaParceiro(pacote.tcp_sport);
     atualizarInspetor(pacote);
-    logSistema(`RX [${pacote.type}] SEQ=${seq}`);
+    logSistema(`RX [${pacote.type}] SEQ=${seq} ACK=${pacote.tcp_ack} LEN=${tamanhoEmBytes(pacote.payload)}`, "recv");
     
     // Cálculo do ACK (
     let len = tamanhoEmBytes(pacote.payload);
@@ -290,22 +321,42 @@ function enviarPacote(tipo, payload = "") {
     // SYN, SYN-ACK (quando é o primeiro SYN deste lado) e FIN consomem 1 número de sequência
     if (tipo === "SYN" || (tipo === "SYN-ACK" && !synConsumido)) { currentSeq++; synConsumido = true; }
     if (tipo === "FIN") currentSeq++;
-    const pacote = { type: tipo, original_sender_id: myId, payload: payload, tcp_seq: seq, tcp_ack: ack, tcp_sport: myRealPort, tcp_dport: 80 };
+    const pacote = { type: tipo, original_sender_id: myId, payload: payload, tcp_seq: seq, tcp_ack: ack, tcp_sport: myRealPort, tcp_dport: peerPort || 0 };
+    logSistema(`TX [${tipo}] SEQ=${seq} ACK=${ack} LEN=${tamanhoEmBytes(payload)}`, "sent");
     atualizarInspetor(pacote); criarElementoPacote(tipo, "right");
     if(ws && ws.readyState===1) ws.send(JSON.stringify(pacote));
 }
 
 // Gerencia a transição de estados TCP e habilita/desabilita UI
+// Frase curta exibida ao passar o mouse sobre o selo de estado
+const DESCRICAO_ESTADOS = {
+    CLOSED: "CLOSED: não há conexão. Clique em Conectar para enviar um SYN.",
+    LISTENING: "LISTEN: o outro lado aguarda um pedido de conexão (SYN).",
+    SYN_SENT: "SYN_SENT: este lado enviou o SYN e aguarda o SYN-ACK.",
+    SYN_RCVD: "SYN_RCVD: recebeu um SYN, respondeu com SYN-ACK e aguarda o ACK final.",
+    ESTABLISHED: "ESTABLISHED: conexão aberta; os dois lados podem enviar dados.",
+    FIN_WAIT_1: "FIN_WAIT_1: este lado pediu o encerramento (FIN) e aguarda o ACK.",
+    FIN_WAIT_2: "FIN_WAIT_2: o FIN foi confirmado; aguarda o FIN do outro lado.",
+    CLOSE_WAIT: "CLOSE_WAIT: o outro lado pediu o encerramento; este lado confirmou e ainda pode enviar dados.",
+    LAST_ACK: "LAST_ACK: este lado enviou o seu FIN e aguarda o último ACK.",
+    CLOSING: "CLOSING: os dois lados enviaram FIN ao mesmo tempo; aguarda o ACK do seu FIN.",
+    TIME_WAIT: "TIME_WAIT: espera um tempo antes de fechar, caso o último ACK se perca (aqui, 2 s)."
+};
+function aplicarDescricao(badge, estado) { if (badge) badge.title = DESCRICAO_ESTADOS[estado] || estado; }
+
 function mudarEstado(novo) {
+    const anterior = tcpState;
     tcpState = novo; statusBadge.innerText = novo; statusBadge.className = `status-badge ${novo}`;
+    aplicarDescricao(statusBadge, novo);
+    if (anterior !== novo) logSistema(`Estado: ${anterior} → ${novo}`, "state");
     if (novo === "ESTABLISHED") {
-        wireLine.classList.add("connected"); remoteBadge.innerText = "ESTABLISHED"; remoteBadge.className="status-badge ESTABLISHED";
+        wireLine.classList.add("connected"); remoteBadge.innerText = "ESTABLISHED"; remoteBadge.className="status-badge ESTABLISHED"; aplicarDescricao(remoteBadge, "ESTABLISHED");
         msgInput.disabled=false; btnSend.disabled=false; btnFin.disabled=false; btnHandshake.disabled=true;
         msgInput.placeholder="Digite mensagem..."; if(msgAguardando) msgAguardando.style.display="none"; 
         btnOpenChaos.disabled = false; 
     } else if (novo === "CLOSED") {
         wireLine.classList.remove("connected");
-        remoteBadge.innerText = "LISTENING"; remoteBadge.className="status-badge";
+        remoteBadge.innerText = "LISTENING"; remoteBadge.className="status-badge"; aplicarDescricao(remoteBadge, "LISTENING");
         btnHandshake.disabled=false; btnFin.disabled=true; 
         msgInput.disabled=true; btnSend.disabled=true; btnOpenChaos.disabled = true; 
         msgInput.placeholder="Conecte para digitar..."; if(msgAguardando) msgAguardando.style.display="block";
@@ -326,7 +377,18 @@ function atualizarInspetor(p) {
     // Reinicia a animação .flash-text (definida em simulator.css) para destacar os valores atualizados
     [inspSeq, inspAck, inspLen, inspFlags].forEach(el => { el.classList.remove("flash-text"); void el.offsetWidth; el.classList.add("flash-text"); });
     inspSeq.innerText=p.tcp_seq||0; inspAck.innerText=p.tcp_ack||0; inspLen.innerText=tamanhoEmBytes(p.payload); inspFlags.innerText=(p.type==="DATA")?"PSH":p.type; inspSport.innerText = p.tcp_sport || 0; inspDport.innerText = p.tcp_dport || 0; inspPayload.innerText = p.payload || "[Vazio]";}
-function logSistema(m) { miniLog.innerText=`> ${m}`; }
+// Histórico de eventos: cada linha fica registrada (limite de 200), em vez de só a última mensagem
+let logInicio = null;
+function logSistema(m, tipo = "system") {
+    if (!miniLog) return;
+    if (logInicio === null) { logInicio = Date.now(); miniLog.textContent = ""; }
+    const linha = document.createElement("div");
+    linha.className = `log-line ${tipo}`;
+    linha.textContent = `[${((Date.now() - logInicio) / 1000).toFixed(1)}s] ${m}`;
+    miniLog.appendChild(linha);
+    while (miniLog.childElementCount > 200) miniLog.firstElementChild.remove();
+    miniLog.scrollTop = miniLog.scrollHeight;
+}
 function adicionarNoChat(m,t) { const d=document.createElement("div"); d.className=`chat-msg msg-${t}`; d.textContent=m; chatWindow.appendChild(d); chatWindow.scrollTop=chatWindow.scrollHeight; }
 function animarRecebimento(p) { criarElementoPacote(p.type, "left"); setTimeout(()=>processarRecebimento(p), 1500); }
 function criarElementoPacote(t,d) { const el=document.createElement("div"); el.className=`packet ${t} ${d==="right"?"anim-right":"anim-left"}`; el.innerText=t; packetLayer.appendChild(el); setTimeout(()=>el.remove(), 1600); }
@@ -336,7 +398,7 @@ function mostrarModalDesconexao() { document.getElementById("modal-overlay").sty
 function voltarLobby() { location.reload(); }
 function reiniciarSala() { document.getElementById("modal-overlay").style.display="none"; resetarLocalmente(); atualizarStatusTopo("Aguardando...", "#e3b341"); }
 
-// LABORATÓRIO DE CAOS
+// LABORATÓRIO DO CAOS
 
 // Solicita ativação/desativação do modo caos
 function requestToggleChaos() { if (isChaosMode) toggleChaosMode(false, true); else toggleChaosMode(true, true); }
@@ -359,12 +421,13 @@ function openChaosLab(notify) {
     unackedData = {}; 
     receiverBuffer = {}; 
     nextExpectedSeq = 1000;
+    myNextSeq = 1000; // o remetente recomeça junto com o receptor; antes, ao reabrir o laboratório, tudo ficava preso no buffer
     isBursting = false;
     chaosPacketLayer.innerHTML = "";
     
     if (chaosLoopId) { cancelAnimationFrame(chaosLoopId); chaosLoopId = null; }
 
-    if(chaosLogContainer) chaosLogContainer.innerHTML = "<div class='log-entry system'>--- Laboratório TCP Iniciado ---</div>";
+    if(chaosLogContainer) chaosLogContainer.innerHTML = "<div class='log-entry system'>--- Laboratório do Caos iniciado ---</div>";
     
     workspaceScreen.style.display = "none"; 
     chaosScreen.style.display = "block";    
@@ -382,26 +445,31 @@ function closeChaosLab(notify) {
     chaosLoopId = null;
 }
 
-// LABORATÓRIO DE CAOS - MOTOR E FÍSICA
+// LABORATÓRIO DO CAOS - MOTOR E FÍSICA
 
 
 // Loop principal de animação 
 function startChaosEngine() {
-    if (chaosLoopId) return; 
-    function loop() {
+    if (chaosLoopId) return;
+    let ultimoQuadro = null;
+    function loop(agora) {
         if (isChaosMode) {
-            updatePhysics();
+            // Tempo real decorrido desde o quadro anterior: a simulação anda igual em monitores de 60 Hz ou 144 Hz.
+            // O limite de 50 ms evita um salto quando a aba fica em segundo plano.
+            const dt = (ultimoQuadro === null || agora === undefined) ? 16 : Math.min(agora - ultimoQuadro, 50);
+            if (agora !== undefined) ultimoQuadro = agora;
+            updatePhysics(dt);
             chaosLoopId = requestAnimationFrame(loop);
         }
     }
-    loop();
+    chaosLoopId = requestAnimationFrame(loop);
 }
 
-// Atualiza posições, gerencia spawn de rajadas e tempo
-function updatePhysics() {
-    if (isPaused) return; 
+// Atualiza posições, gerencia spawn de rajadas e tempo (dt = milissegundos reais desde o último quadro)
+function updatePhysics(dt = 16) {
+    if (isPaused) return;
 
-    simTime += 16; 
+    simTime += dt;
 
     // Geração de Pacotes
     if (spawnQueue.length > 0) {
@@ -433,10 +501,10 @@ function updatePhysics() {
         if (p.isBuffered) continue;
 
         if (p.fromMe) {
-            p.x += PACKET_SPEED;
+            p.x += PACKET_SPEED * dt / 16;
             if (p.x >= 96) handleArrival(p, i); 
         } else {
-            p.x -= PACKET_SPEED;
+            p.x -= PACKET_SPEED * dt / 16;
             if (p.x <= 4) handleArrival(p, i);  
         }
 
@@ -467,7 +535,7 @@ function createVisualPacket(data) {
     packets.push({ ...data, el: el });
 }
 
-// LABORATÓRIO DE CAOS - LÓGICA DO PROTOCOLO 
+// LABORATÓRIO DO CAOS - LÓGICA DO PROTOCOLO 
 
 // Processa a chegada de pacotes: Validação, Buffer, Descarte e ACKs
 function handleArrival(p, index) {
@@ -476,18 +544,22 @@ function handleArrival(p, index) {
     // Se saiu de mim, apenas remove visualmente
     if (p.fromMe) { if(p.el) p.el.remove(); return; }
 
-    // Trata ACK
+    // Trata ACK (cumulativo): o número do ACK é o próximo SEQ que o receptor espera,
+    // então ele confirma todos os segmentos com SEQ menor que esse número
     if (p.type === "ACK") {
         if(p.el) p.el.remove();
-        if (unackedData[p.seq]) {
-            logChaos(`TX: ACK ${p.seq} recebido.`, "ack");
-            delete unackedData[p.seq]; 
-            updateFireButtonState(); 
+        const confirmados = Object.keys(unackedData).map(Number).filter(s => s < p.seq);
+        if (confirmados.length > 0) {
+            confirmados.forEach(s => delete unackedData[s]);
+            logChaos(`TX: ACK ${p.seq} recebido (confirma até o SEQ ${p.seq - 100}).`, "ack");
+            updateFireButtonState();
+        } else if (Object.keys(unackedData).length > 0) {
+            logChaos(`TX: ACK ${p.seq} duplicado: o receptor ainda espera o SEQ ${p.seq}.`, "warn");
         }
         return;
     }
 
-    // Trata Corrupção
+    // Trata Corrupção: o segmento é descartado sem ACK; o remetente só percebe pelo timeout
     if (p.isCorrupted) {
         if(p.el) p.el.remove();
         logChaos(`RX: SEQ ${p.seq} CORROMPIDO! Descartando.`, "error");
@@ -495,21 +567,19 @@ function handleArrival(p, index) {
         return; 
     }
 
-    // Trata Duplicidade
+    // Trata Duplicidade: segmento já entregue; repete o ACK do próximo esperado
     if (receivedLog.has(p.seq)) {
         if(p.el) p.el.remove();
-        logChaos(`RX: SEQ ${p.seq} Duplicado. Reenviando ACK.`, "warn");
-        sendAck(p.seq); 
+        logChaos(`RX: SEQ ${p.seq} duplicado. Reenviando ACK ${nextExpectedSeq}.`, "warn");
+        sendAck(nextExpectedSeq); 
         return;
     }
 
-    // BUFFER LÓGICA]
-    
     // CASO A: Pacote Esperado
     if (p.seq === nextExpectedSeq) {
         processValidPacket(p);
         
-        // Verifica o buffer (Loop)
+        // Entrega também o que estava no buffer e agora ficou em sequência
         while (receiverBuffer[nextExpectedSeq]) {
             const bufferedPkt = receiverBuffer[nextExpectedSeq];
             delete receiverBuffer[nextExpectedSeq];
@@ -519,11 +589,13 @@ function handleArrival(p, index) {
         }
         
         syncBufferWithRemote();
+        // Um único ACK cumulativo confirma o segmento e tudo o que saiu do buffer
+        sendAck(nextExpectedSeq);
 
     } 
     // CASO B: Pacote do Futuro (Bufferizar)
     else if (p.seq > nextExpectedSeq) {
-        logChaos(`RX: SEQ ${p.seq} fora de ordem. Bufferizando.`, "warn");
+        logChaos(`RX: SEQ ${p.seq} fora de ordem. Bufferizando e repetindo ACK ${nextExpectedSeq}.`, "warn");
         
         receiverBuffer[p.seq] = p;
         p.isBuffered = true; // Trava a física
@@ -537,46 +609,50 @@ function handleArrival(p, index) {
         renderBufferLocal();
         syncBufferWithRemote();
         
-        sendAck(p.seq); 
+        // ACK duplicado: avisa ao remetente que ainda falta o SEQ esperado
+        sendAck(nextExpectedSeq); 
     } 
     // CASO C: Pacote Atrasado/Inútil
     else {
         if(p.el) p.el.remove();
-        sendAck(p.seq);
+        sendAck(nextExpectedSeq);
     }
 }
 
-// Processa pacote válido e avança a janela
+// Processa pacote válido e avança o próximo SEQ esperado (cada segmento carrega 100 bytes)
 function processValidPacket(p) {
     if(p.el) p.el.remove(); 
     logChaos(`RX: SEQ ${p.seq} Processado.`, "recv");
     receivedLog.add(p.seq);
     triggerNodeFlash(true, false);
-    sendAck(p.seq);
     nextExpectedSeq += 100; 
 }
 
-// Verifica timeouts e dispara retransmissões
+// Temporizador único de retransmissão, como no TCP: só o segmento mais antigo sem confirmação
+// é reenviado quando o tempo esgota; os demais aguardam o ACK cumulativo
 function checkRetransmissions() {
-    for (let seq in unackedData) {
-        let entry = unackedData[seq];
-        if (simTime - entry.sentTime > TIMEOUT_DURATION) {
-            if (entry.attempts >= 3) {
-                logChaos(`TX: Falha no SEQ ${seq}.`, "error");
-                delete unackedData[seq];
-                updateFireButtonState();
-                continue;
-            }
-            logChaos(`TX: Timeout ${seq}. Retransmitindo...`, "warn");
-            const retryPkt = {
-                type: "DATA", seq: parseInt(seq), fromMe: true, ownerId: myId, x: 0, isCorrupted: false,
-                id: "retry_" + Math.random().toString(36).substr(2, 9)
-            };
-            createVisualPacket(retryPkt);
-            notifyRemote("CHAOS_SPAWN", retryPkt);
-            entry.sentTime = simTime; entry.attempts++;
-        }
+    const pendentes = Object.keys(unackedData).map(Number).sort((a, b) => a - b);
+    if (pendentes.length === 0) return;
+    const seq = pendentes[0];
+    const entry = unackedData[seq];
+    if (simTime - entry.sentTime <= TIMEOUT_DURATION) return;
+
+    if (entry.attempts >= 3) {
+        logChaos(`TX: Falha no SEQ ${seq} após 3 retransmissões. Envio interrompido.`, "error");
+        unackedData = {};
+        updateFireButtonState();
+        return;
     }
+    logChaos(`TX: Timeout ${seq}. Retransmitindo...`, "warn");
+    const retryPkt = {
+        type: "DATA", seq: seq, fromMe: true, ownerId: myId, x: 0, isCorrupted: false,
+        id: "retry_" + Math.random().toString(36).substr(2, 9)
+    };
+    createVisualPacket(retryPkt);
+    notifyRemote("CHAOS_SPAWN", retryPkt);
+    entry.attempts++;
+    // Reinicia o temporizador de todos os pendentes
+    pendentes.forEach(s => { unackedData[s].sentTime = simTime; });
 }
 
 // Cria e envia ACK
@@ -599,7 +675,7 @@ function dispararRajada() {
     }
 }
 
-// LABORATÓRIO DE CAOS - BUFFER VISUAL
+// LABORATÓRIO DO CAOS - BUFFER VISUAL
 
 // Helper para ordenação
 function sortSeqs(keys) {
@@ -659,7 +735,7 @@ function syncBufferWithRemote() {
     notifyRemote("CHAOS_BUFFER_SYNC", { seqs: seqs });
 }
 
-// LABORATÓRIO DE CAOS - PAUSA E EDIÇÃO
+// LABORATÓRIO DO CAOS - PAUSA E EDIÇÃO
 
 // Solicita pausa
 function requestPauseToggle() {
@@ -676,14 +752,14 @@ function aplicarPausa(estado, quemPausou) {
     updateFireButtonState();
     chaosEditorArea.classList.remove("blocked");
     if (isPaused) {
-        btnPauseToggle.innerHTML = (pausedBy === myId) ? "▶️ CONTINUAR" : "🔒 PARCEIRO EDITANDO";
+        btnPauseToggle.innerHTML = (pausedBy === myId) ? `${ICONES.play} CONTINUAR` : `${ICONES.lock} PARCEIRO EDITANDO`;
         btnPauseToggle.style.backgroundColor = (pausedBy === myId) ? "#3fb950" : "#57606a";
         btnPauseToggle.disabled = (pausedBy !== myId);
         chaosEditorArea.classList.remove("hidden");
         if(pausedBy !== myId && pausedBy !== null) chaosEditorArea.classList.add("blocked");
         else renderEditor(); 
     } else {
-        btnPauseToggle.innerHTML = "✋ PAUSAR TUDO";
+        btnPauseToggle.innerHTML = `${ICONES.pause} PAUSAR TUDO`;
         btnPauseToggle.style.backgroundColor = "#da3633";
         btnPauseToggle.disabled = false;
         chaosEditorArea.classList.add("hidden");
@@ -704,12 +780,12 @@ function renderEditor() {
         let btns = "";
         if(isMine) {
             btns = `
-            <button class="btn-icon" onclick="editPacket('swap', ${index}, -1)" title="Trás">⬆️</button>
-            <button class="btn-icon" onclick="editPacket('swap', ${index}, 1)" title="Frente">⬇️</button>
-            <button class="btn-icon btn-corrupt" onclick="editPacket('corrupt', ${index})" title="Corromper">⚡</button>
-            <button class="btn-icon" onclick="editPacket('dup', ${index})" title="Duplicar">📑</button>
-            <button class="btn-icon" onclick="editPacket('del', ${index})" title="Excluir">❌</button>`;
-        } else { btns = "<span title='Somente o dono pode editar'>🔒</span>"; }
+            <button class="btn-icon" onclick="editPacket('swap', ${index}, -1)" title="Trás">${ICONES.up}</button>
+            <button class="btn-icon" onclick="editPacket('swap', ${index}, 1)" title="Frente">${ICONES.down}</button>
+            <button class="btn-icon btn-corrupt" onclick="editPacket('corrupt', ${index})" title="Corromper">${ICONES.zap}</button>
+            <button class="btn-icon" onclick="editPacket('dup', ${index})" title="Duplicar">${ICONES.copy}</button>
+            <button class="btn-icon" onclick="editPacket('del', ${index})" title="Excluir">${ICONES.trash}</button>`;
+        } else { btns = `<span title='Somente o dono pode editar'>${ICONES.lock}</span>`; }
         card.innerHTML = `<div class="packet-info">SEQ ${p.seq}</div><div class="packet-actions">${btns}</div>`;
         activePacketList.appendChild(card);
     });
