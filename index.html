@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP Simulator</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Aplica o tema salvo antes de desenhar a página, para não piscar o tema escuro -->
+    <script>try { if (localStorage.getItem("tcp-simulator-tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}</script>
+
+    <link rel="stylesheet" href="css/global.css?v=3">
+    <link rel="stylesheet" href="css/lobby.css?v=3">
+    <link rel="stylesheet" href="css/simulator.css?v=3">
+    <link rel="stylesheet" href="css/chaos.css?v=3">
+    <link rel="stylesheet" href="css/guia.css?v=3">
+</head>
+<body>
+
+    <div class="main-container">
+
+        <header>
+            <h1>TCP <span class="highlight">SIMULATOR</span></h1>
+            <div class="subtitle">Simulador Interativo da Camada de Transporte</div>
+            <div class="acoes-cabecalho">
+                <button id="botao-guia" class="botao-redondo" type="button" title="Guia de uso" aria-label="Abrir o guia de uso">
+                    <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </button>
+                <button id="botao-tema" class="botao-redondo" type="button"></button>
+            </div>
+        </header>
+
+        <div id="lobby-screen">
+            <div class="lobby-wrapper">
+
+                <div class="lobby-box">
+                    <h2>Entre na Sala</h2>
+                    <div class="input-group">
+                        <label for="room-name">Nome da Sala:</label>
+                        <input type="text" id="room-name" placeholder="Ex: LabRedes01" maxlength="30">
+                    </div>
+                    <div class="input-group">
+                        <label for="room-pass">Senha:</label>
+                        <input type="password" id="room-pass" placeholder="Senha da sala">
+                    </div>
+
+                    <div class="lobby-actions">
+                        <button id="btn-criar-sala" class="btn-create">Criar Sala Privada</button>
+                        <button id="btn-entrar-sala" class="btn-join">Entrar em Sala</button>
+                    </div>
+                    <button id="btn-modo-solo" class="btn-solo secondary">Praticar sozinho (parceiro virtual)</button>
+                    <div id="lobby-msg">Conectando ao servidor...</div>
+                </div>
+
+                <div class="room-list-box">
+                    <h3>Salas Disponíveis</h3>
+                    <div id="lista-salas-container">
+                        <div class="empty-msg">Carregando salas...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="workspace-screen" style="display: none;">
+
+            <div class="room-info-bar">
+                <div>Sala: <span id="display-room-name" class="highlight">---</span></div>
+                <div>Status: <span id="display-status">Conectado</span></div>
+            </div>
+
+            <div class="workspace">
+
+                <div class="left-panel">
+
+                    <div class="network-stage">
+                        <div class="node" id="node-client">
+                            <div class="icon"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                            <div class="label">Você</div>
+                            <div class="status-badge CLOSED" id="status-client">CLOSED</div>
+                            <div class="ip-addr" id="display-my-port">Porta: ...</div>
+                        </div>
+
+                        <div class="wire-container">
+                            <div class="wire" id="wire-line"></div>
+                            <div id="packet-layer"></div>
+                        </div>
+
+                        <div class="node" id="node-server">
+                            <div class="icon"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/></svg></div>
+                            <div class="label">Parceiro</div>
+                            <div class="status-badge" id="status-server">SEM PARCEIRO</div>
+                            <div class="ip-addr" id="display-peer-port">Porta: ...</div>
+                        </div>
+                    </div>
+
+                    <div class="data-section">
+                        <div class="chat-window" id="chat-window">
+                            <div class="system-msg" id="msg-aguardando">--- Canal Fechado ---</div>
+                        </div>
+                        <div class="input-area">
+                            <input type="text" id="msg-input" placeholder="Conecte para digitar..." disabled>
+                            <button id="btn-send-data" disabled>Enviar (PUSH)</button>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button id="btn-handshake">Conectar (Handshake)</button>
+                        <button id="btn-fin" class="secondary" disabled>Desconectar (FIN)</button>
+                        <button id="btn-sair-sala" class="secondary btn-exit">Sair da Sala</button>
+                    </div>
+
+                    <div class="terminal-log">
+                        <div class="terminal-header">HISTÓRICO DE EVENTOS</div>
+                        <div id="mini-log" class="terminal-body">Aguardando handshake...</div>
+                    </div>
+                </div>
+
+                <div class="right-panel">
+
+                    <div class="inspector-box">
+                        <h3><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16" y2="16"/></svg> Inspetor de Pacotes</h3>
+                        <p class="inspector-hint">Detalhes do último pacote</p>
+
+                        <div class="tcp-header-visual">
+                            <div class="row">
+                                <div class="field">Porta Orig: <span id="insp-sport">0</span></div>
+                                <div class="field">Porta Dest: <span id="insp-dport">0</span></div>
+                            </div>
+                            <div class="row full">
+                                <span>SEQ: <span id="insp-seq" class="highlight-val">0</span></span>
+                                <span>ACK: <span id="insp-ack" class="highlight-val">0</span></span>
+                            </div>
+                            <div class="row flags-row">
+                                <div class="field small">HLEN: 5</div>
+                                <div class="field small">LEN: <span id="insp-len">0</span></div>
+                                <div class="field small">FLAGS: <span id="insp-flags" class="flag-text">NONE</span></div>
+                                <div class="field small">WIN: 64k</div>
+                            </div>
+                            <div class="row full payload-row">
+                                <div class="field" style="width: 100%;">
+                                    Payload:
+                                    <div class="payload-content" id="insp-payload">[Vazio]</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="diagrama-box">
+                        <div class="diagrama-cabecalho">
+                            <h3>Diagrama de Sequência</h3>
+                            <button id="btn-limpar-diagrama" class="secondary btn-pequeno">Limpar</button>
+                        </div>
+                        <div id="diagrama-sequencia" class="diagrama-corpo"></div>
+                    </div>
+
+                    <button id="btn-open-chaos" class="btn-chaos-entry" disabled>
+                        Abrir Laboratório do Caos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-icon"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <h3 id="aviso-titulo">Parceiro Desconectado</h3>
+            <p id="aviso-texto">O outro participante saiu da sala.</p>
+            <div class="modal-actions">
+                <button id="btn-aguardar-parceiro" class="btn-restart">Aguardar Novo Parceiro</button>
+                <button id="btn-voltar-lobby" class="btn-lobby secondary">Voltar ao Lobby</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="chaos-screen" style="display: none;">
+
+        <div class="chaos-header">
+            <h2>LABORATÓRIO DO CAOS</h2>
+            <button id="btn-fechar-laboratorio" class="btn-close-chaos">Voltar</button>
+        </div>
+
+        <div class="chaos-stage">
+            <div class="node-icon"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Você</div>
+            <div class="chaos-wire-container">
+                <div class="chaos-wire"></div>
+                <div id="chaos-packet-layer"></div>
+            </div>
+            <div class="node-icon"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/></svg> Parceiro</div>
+        </div>
+
+        <div class="chaos-controls">
+            <div class="control-group">
+                <label>Pacotes:</label>
+                <div class="burst-selector">
+                    <button class="btn-opt" data-quantidade="3">3</button>
+                    <button class="btn-opt selected" data-quantidade="5">5</button>
+                    <button class="btn-opt" data-quantidade="10">10</button>
+                </div>
+            </div>
+            <button id="btn-fire-burst" class="btn-fire">DISPARAR</button>
+
+            <div class="divider-v"></div>
+
+            <button id="btn-pause-toggle" class="btn-pause" disabled>PAUSAR TUDO</button>
+        </div>
+
+        <div id="chaos-log-container" class="chaos-log">
+            <div class="log-entry system">--- Laboratório do Caos iniciado ---</div>
+        </div>
+
+        <div id="chaos-editor-area" class="chaos-editor hidden">
+            <h3>Manipulação de Pacotes (Tempo Parado)</h3>
+            <div id="active-packet-list">
+                <div class="empty-list-msg">Nenhum pacote na rede.</div>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="guia" class="guia" aria-labelledby="guia-titulo">
+        <div class="guia-topo">
+            <h2 id="guia-titulo">Guia de uso</h2>
+            <button id="btn-fechar-guia" class="botao-redondo" type="button" title="Fechar" aria-label="Fechar o guia">
+                <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <div class="guia-conteudo">
+            <p>O TCP Simulator mostra, passo a passo, como o protocolo TCP abre uma conexão, numera os dados, recupera perdas e encerra a conexão. Os números e estados seguem as regras do TCP; a troca de mensagens é simulada pela aplicação.</p>
+
+            <h3>1. Começar</h3>
+            <ul>
+                <li><strong>Em dupla:</strong> um aluno cria uma sala com nome e senha; o outro escolhe a sala na lista, digita a mesma senha e clica em <em>Entrar em Sala</em>.</li>
+                <li><strong>Sozinho:</strong> clique em <em>Praticar sozinho</em>. Um parceiro virtual responde automaticamente, com as mesmas regras de um colega. Não precisa de servidor.</li>
+            </ul>
+
+            <h3>2. Abrir a conexão (handshake)</h3>
+            <ul>
+                <li>Clique em <em>Conectar</em>. Seu lado envia SYN, o parceiro responde SYN-ACK e seu lado confirma com ACK: é o <strong>handshake de três vias</strong>.</li>
+                <li>Os selos abaixo de <em>Você</em> e <em>Parceiro</em> mostram o estado de cada lado. Passe o mouse sobre eles para ler o que cada estado significa.</li>
+                <li>Se os dois clicarem em <em>Conectar</em> ao mesmo tempo, acontece a <strong>abertura simultânea</strong>.</li>
+            </ul>
+
+            <h3>3. Enviar dados</h3>
+            <ul>
+                <li>Com a conexão em ESTABLISHED, digite uma mensagem e clique em <em>Enviar</em>.</li>
+                <li>O SEQ avança o número de <strong>bytes</strong> enviados. Letras com acento ocupam 2 bytes: "ação" tem 4 letras e 6 bytes.</li>
+            </ul>
+
+            <h3>4. Ler o Inspetor, o Histórico e o Diagrama</h3>
+            <ul>
+                <li>O <strong>Inspetor de Pacotes</strong> mostra o cabeçalho do último segmento: portas, SEQ, ACK, tamanho (LEN) e flags.</li>
+                <li>O <strong>Histórico de eventos</strong> registra cada segmento enviado (TX, azul), recebido (RX, verde) e cada mudança de estado (amarelo).</li>
+                <li>O <strong>Diagrama de sequência</strong> desenha a conversa como nos livros: uma linha vertical para cada lado, o tempo descendo e uma seta inclinada para cada segmento, com tipo, SEQ e ACK. As mudanças de estado aparecem ao lado de cada linha. Compare com as figuras do capítulo de TCP.</li>
+            </ul>
+
+            <h3>5. Encerrar a conexão</h3>
+            <ul>
+                <li>Clique em <em>Desconectar</em>. Acompanhe a troca de FIN e ACK e os estados FIN_WAIT, CLOSE_WAIT, LAST_ACK e TIME_WAIT até voltar a CLOSED.</li>
+            </ul>
+
+            <h3>6. Laboratório do Caos</h3>
+            <ul>
+                <li>Com a conexão aberta, clique em <em>Abrir Laboratório do Caos</em>. Escolha quantos pacotes enviar e clique em <em>Disparar</em>.</li>
+                <li>Clique em <em>Pausar tudo</em> para parar o tempo. Em cada pacote seu, você pode <strong>mover</strong> (trocar a ordem), <strong>corromper</strong>, <strong>duplicar</strong> ou <strong>excluir</strong>.</li>
+                <li>Continue e observe: pacotes fora de ordem vão para o <strong>buffer</strong> do receptor, que repete o ACK do que ainda espera (ACK duplicado). Pacotes perdidos ou corrompidos são retransmitidos quando o tempo esgota.</li>
+                <li>No laboratório, cada pacote representa 100 bytes; por isso o SEQ avança de 100 em 100.</li>
+            </ul>
+
+            <h3>Dicas</h3>
+            <ul>
+                <li>O botão com sol ou lua, no topo, alterna entre o tema escuro e o claro.</li>
+                <li>Se aparecer "Acordando o servidor", aguarde até 1 minuto: o servidor gratuito desliga quando fica sem uso.</li>
+            </ul>
+        </div>
+    </dialog>
+
+    <!-- Ordem importa: cada arquivo usa o que os anteriores definem -->
+    <script src="js/util.js?v=3"></script>
+    <script src="js/tema.js?v=3"></script>
+    <script src="js/tcp.js?v=3"></script>
+    <script src="js/protocolo-laboratorio.js?v=3"></script>
+    <script src="js/diagrama.js?v=3"></script>
+    <script src="js/simulador.js?v=3"></script>
+    <script src="js/laboratorio.js?v=3"></script>
+    <script src="js/rede.js?v=3"></script>
+    <script src="js/parceiro-virtual.js?v=3"></script>
+    <script src="js/main.js?v=3"></script>
+</body>
+</html>

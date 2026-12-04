@@ -2,7 +2,7 @@
 
 /* Botão que ativa o modo caos na interface principal */
 .btn-chaos-entry {
-    background: #d29922; border: 1px solid #ac7b18; color: #0d1117;
+    background: var(--cor-laranja); border: 1px solid var(--cor-laranja-escuro); color: var(--cor-fundo);
     font-weight: 800; height: 90px; width: 100%; margin-top: 0;
     display: flex; align-items: center; justify-content: center;
     font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;
@@ -11,15 +11,15 @@
 }
 
 /* Estados interativos do botão de entrada */
-.btn-chaos-entry:hover { background: #e3b341; border-color: #d29922; }
-.btn-chaos-entry:disabled { background: #21262d; border-color: #30363d; color: #484f58; cursor: not-allowed; filter: grayscale(1); }
+.btn-chaos-entry:hover { background: var(--cor-amarelo); border-color: var(--cor-laranja); }
+.btn-chaos-entry:disabled { background: var(--cor-superficie-elevada); border-color: var(--cor-borda); color: var(--cor-texto-apagado); cursor: not-allowed; filter: grayscale(1); }
 
 /* LAYOUT PRINCIPAL */
 
 /* Container de tela cheia (Overlay) */
 #chaos-screen {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: #0d1117; z-index: 2000;
+    background: var(--cor-fundo); z-index: 2000;
     padding: 20px; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 20px;
     overflow-y: auto;
@@ -27,16 +27,16 @@
 /* Cabeçalho com título e botão de fechar */
 .chaos-header {
     display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 2px solid #30363d; padding-bottom: 15px;
+    border-bottom: 2px solid var(--cor-borda); padding-bottom: 15px;
 }
-.chaos-header h2 { color: #d29922; margin: 0; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 1px; }
-.btn-close-chaos { background: #21262d; border: 1px solid #30363d; width: auto; padding: 8px 20px; color: #c9d1d9; cursor: pointer; }
+.chaos-header h2 { color: var(--cor-laranja); margin: 0; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 1px; }
+.btn-close-chaos { background: var(--cor-superficie-elevada); border: 1px solid var(--cor-borda); width: auto; padding: 8px 20px; color: var(--cor-texto); cursor: pointer; }
 
 /* PALCO E ELEMENTOS VISUAIS */
 
 /* Área de simulação onde os nós e fios ficam */
 .chaos-stage {
-    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 8px;
     padding: 60px 40px; 
     display: flex; align-items: center; justify-content: space-between;
     min-height: 150px; position: relative; transition: all 0.3s;
@@ -44,14 +44,14 @@
 /* O cabo/fio onde os pacotes trafegam */
 .chaos-wire-container { 
     flex-grow: 1; margin: 0 30px; position: relative; 
-    height: 4px; background: #30363d; display: flex; align-items: center; 
+    height: 4px; background: var(--cor-borda); display: flex; align-items: center; 
 }
 /* Representação dos computadores nas pontas */
 .node-icon { 
-    font-size: 1.2rem; font-weight: bold; color: #8b949e; 
-    background: #21262d; padding: 10px 20px; 
-    border-radius: 6px; border: 1px solid #30363d; z-index: 5;
-    position: relative; 
+    font-size: 1.2rem; font-weight: bold; color: var(--cor-texto-secundario); 
+    background: var(--cor-superficie-elevada); padding: 10px 20px; 
+    border-radius: 6px; border: 1px solid var(--cor-borda); z-index: 5;
+    position: relative; display: flex; align-items: center; gap: 8px;
 }
 
 /* SISTEMA DE BUFFER */
@@ -63,7 +63,7 @@
     min-width: 80px; 
     height: 45px;
     padding: 0 15px; 
-    border: 2px dashed #a371f7; 
+    border: 2px dashed var(--cor-roxo); 
     border-radius: 8px; 
     background: rgba(163, 113, 247, 0.15);
     display: flex; 
@@ -85,12 +85,16 @@
     width: 100%; text-align: center;
     text-transform: uppercase; letter-spacing: 1px;
 }
-.chaos-buffer-zone.left::before { content: "MEU BUFFER"; color: #3fb950; }
-.chaos-buffer-zone.right::before { content: "BUFFER DELE"; color: #a371f7; }
+.chaos-buffer-zone.left::before { content: "MEU BUFFER"; color: var(--cor-verde); }
+.chaos-buffer-zone.right::before { content: "BUFFER DELE"; color: var(--cor-roxo); }
 
 /* Estilos específicos de posicionamento e cor */
-.chaos-buffer-zone.left { left: 0; border-color: #3fb950; background: rgba(63, 185, 80, 0.1); }
-.chaos-buffer-zone.right { right: 0; border-color: #a371f7; }
+.chaos-buffer-zone.left { left: 0; border-color: var(--cor-verde); background: rgba(63, 185, 80, 0.1); }
+.chaos-buffer-zone.right { right: 0; border-color: var(--cor-roxo); }
+
+/* Pacotes guardados no buffer: fundo sólido na cor do lado, legível nos dois temas */
+.chaos-buffer-zone.left .packet.buffered { background: var(--cor-verde) !important; }
+.chaos-buffer-zone.right .packet.buffered { background: var(--cor-roxo) !important; }
 
 /* Mini-pacotes dentro do buffer */
 .packet.buffered {
@@ -122,8 +126,8 @@
 #chaos-packet-layer .packet {
     position: absolute; top: -14px; 
     width: 36px; height: 28px;
-    background: #58a6ff; color: #000;
-    font-size: 0.7rem; font-weight: bold; font-family: monospace;
+    background: var(--cor-azul); color: var(--cor-texto-sobre-destaque);
+    font-size: 0.7rem; font-weight: bold; font-family: var(--fonte-mono);
     display: flex; align-items: center; justify-content: center;
     border-radius: 4px; border: 1px solid #fff;
     box-shadow: 0 0 8px rgba(88, 166, 255, 0.4);
@@ -132,17 +136,17 @@
 }
 /* Variações de tipo de pacote */
 #chaos-packet-layer .packet.peer {
-    background: #a371f7 !important; border-color: #8957e5 !important;
+    background: var(--cor-roxo) !important; border-color: var(--cor-roxo-escuro) !important;
     color: #fff; box-shadow: 0 0 10px rgba(163, 113, 247, 0.4);
 }
 #chaos-packet-layer .packet.ACK {
-    background: #e3b341 !important; border-color: #ac7b18 !important;
-    color: #000; border-radius: 50%; width: 28px; height: 28px;
+    background: var(--cor-amarelo) !important; border-color: var(--cor-laranja-escuro) !important;
+    color: var(--cor-texto-sobre-destaque); border-radius: 50%; width: 28px; height: 28px;
     display: flex; align-items: center; justify-content: center;
     font-size: 0.7rem; z-index: 5;
 }
 #chaos-packet-layer .packet.corrupted {
-    background: #da3633 !important; border: 2px dashed #f85149 !important;
+    background: var(--cor-vermelho) !important; border: 2px dashed var(--cor-vermelho-claro) !important;
     text-decoration: line-through; animation: shake 0.5s infinite; color: #fff;
 }
 @keyframes shake {
@@ -157,36 +161,36 @@
 /* Barra de ferramentas */
 .chaos-controls {
     display: flex; gap: 20px; align-items: center; justify-content: center;
-    background: #21262d; padding: 20px; border-radius: 8px; border: 1px solid #30363d;
+    background: var(--cor-superficie-elevada); padding: 20px; border-radius: 8px; border: 1px solid var(--cor-borda);
 }
 .control-group { display: flex; align-items: center; gap: 10px; }
-.control-group label { color: #8b949e; font-weight: bold; }
+.control-group label { color: var(--cor-texto-secundario); font-weight: bold; }
 
 /* Seletor de rajada */
-.burst-selector { display: flex; gap: 5px; background: #0d1117; padding: 4px; border-radius: 6px; border: 1px solid #30363d; }
+.burst-selector { display: flex; gap: 5px; background: var(--cor-fundo); padding: 4px; border-radius: 6px; border: 1px solid var(--cor-borda); }
 .btn-opt {
-    background: transparent; border: none; color: #8b949e; padding: 6px 12px; border-radius: 4px; 
+    background: transparent; border: none; color: var(--cor-texto-secundario); padding: 6px 12px; border-radius: 4px; 
     cursor: pointer; font-weight: bold; transition: all 0.2s; min-width: 40px;
 }
-.btn-opt:hover { background: rgba(255,255,255,0.1); color: #c9d1d9; }
-.btn-opt.selected { background: #1f6feb; color: white; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.btn-opt:hover { background: rgba(255,255,255,0.1); color: var(--cor-texto); }
+.btn-opt.selected { background: var(--cor-azul-forte); color: white; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
 /* Botões de ação principais */
-.btn-fire { background: #d29922; color: #0d1117; font-weight: bold; width: auto; min-width: 180px; padding: 8px; border-radius: 4px; border: none; }
+.btn-fire { background: var(--cor-laranja); color: var(--cor-fundo); font-weight: bold; width: auto; min-width: 180px; padding: 8px; border-radius: 4px; border: none; }
 .btn-fire:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-pause { background: #da3633; width: auto; min-width: 150px; color: white; font-weight: bold; padding: 8px; border-radius: 4px; border: none; }
-.divider-v { width: 1px; height: 40px; background: #30363d; margin: 0 10px; }
+.btn-pause { background: var(--cor-vermelho); width: auto; min-width: 150px; color: white; font-weight: bold; padding: 8px; border-radius: 4px; border: none; }
+.divider-v { width: 1px; height: 40px; background: var(--cor-borda); margin: 0 10px; }
 
 /* EDITOR DE PACOTES */
 
 /* Container da lista de edição */
 .chaos-editor { 
-    flex-grow: 1; background: #161b22; border: 2px dashed #30363d; border-radius: 8px; 
+    flex-grow: 1; background: var(--cor-superficie); border: 2px dashed var(--cor-borda); border-radius: 8px; 
     padding: 10px; max-height: 350px; overflow-y: auto; transition: opacity 0.3s; position: relative;
 }
 .chaos-editor.blocked::after {
-    content: "🔒 PAUSADO PELO PARCEIRO"; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(13, 17, 23, 0.85); color: #ff7b72; font-weight: bold;
+    content: "PAUSADO PELO PARCEIRO: só quem pausou pode editar"; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(13, 17, 23, 0.85); color: var(--cor-vermelho-texto); font-weight: bold;
     display: flex; align-items: center; justify-content: center; z-index: 10;
 }
 .chaos-editor.hidden { opacity: 0.2; pointer-events: none; }
@@ -194,40 +198,42 @@
 
 /* Cartões de pacote na lista */
 .packet-card {
-    background: #21262d; border: 1px solid #30363d; padding: 12px;
+    background: var(--cor-superficie-elevada); border: 1px solid var(--cor-borda); padding: 12px;
     border-radius: 6px; display: flex; justify-content: space-between; align-items: center;
 }
-.packet-card.is-peer { border-left: 3px solid #a371f7; opacity: 0.9; }
-.packet-info { font-family: monospace; color: #58a6ff; font-weight: bold; font-size: 1rem; }
+.packet-card.is-peer { border-left: 3px solid var(--cor-roxo); opacity: 0.9; }
+.packet-info { font-family: var(--fonte-mono); color: var(--cor-azul); font-weight: bold; font-size: 1rem; }
 
 /* Botões de manipulação dentro do cartão */
 .packet-actions { display: flex; gap: 6px; align-items: center; } 
 .packet-actions button {
-    background: #30363d; border: 1px solid #30363d; color: #c9d1d9; 
+    background: var(--cor-borda); border: 1px solid var(--cor-borda); color: var(--cor-texto); 
     width: 32px; height: 32px; border-radius: 4px; cursor: pointer; 
     display: flex; align-items: center; justify-content: center; font-size: 1rem;
     transition: all 0.2s;
+    padding: 0; /* o padding global dos botões espremia o ícone até sumir */
 }
-.packet-actions button:hover { background: #58a6ff; color: #000; border-color: #58a6ff; }
-.btn-corrupt { color: #da3633 !important; border-color: #da3633 !important; }
-.btn-corrupt:hover { background: #da3633 !important; color: white !important; }
+.packet-actions .svg-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.packet-actions button:hover { background: var(--cor-azul); color: var(--cor-texto-sobre-destaque); border-color: var(--cor-azul); }
+.btn-corrupt { color: var(--cor-vermelho) !important; border-color: var(--cor-vermelho) !important; }
+.btn-corrupt:hover { background: var(--cor-vermelho) !important; color: white !important; }
 
 /* LOGS DO SISTEMA */
 
 /* Área de mensagens de log */
 .chaos-log {
-    background: #010409; border: 1px solid #30363d; border-radius: 6px;
+    background: var(--cor-fundo-terminal); border: 1px solid var(--cor-borda); border-radius: 6px;
     height: 100px; overflow-y: auto; padding: 10px;
-    font-family: monospace; font-size: 0.85rem;
+    font-family: var(--fonte-mono); font-size: 0.85rem;
     display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;
 }
 .log-entry { padding: 2px 5px; border-left: 3px solid transparent; }
-.log-entry.system { color: #8b949e; font-style: italic; }
-.log-entry.sent { border-color: #58a6ff; color: #c9d1d9; }
-.log-entry.recv { border-color: #3fb950; color: #3fb950; }
-.log-entry.error { border-color: #da3633; color: #ff7b72; background: rgba(218, 54, 51, 0.1); }
-.log-entry.ack { border-color: #e3b341; color: #e3b341; }
-.log-entry.warn { border-color: #d29922; color: #d29922; }
+.log-entry.system { color: var(--cor-texto-secundario); font-style: italic; }
+.log-entry.sent { border-color: var(--cor-azul); color: var(--cor-texto); }
+.log-entry.recv { border-color: var(--cor-verde); color: var(--cor-verde); }
+.log-entry.error { border-color: var(--cor-vermelho); color: var(--cor-vermelho-texto); background: rgba(218, 54, 51, 0.1); }
+.log-entry.ack { border-color: var(--cor-amarelo); color: var(--cor-amarelo); }
+.log-entry.warn { border-color: var(--cor-laranja); color: var(--cor-laranja); }
 
 /* RESPONSIVIDADE */
 
