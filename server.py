@@ -1,8 +1,11 @@
 import asyncio
+import errno
 import json
-import websockets
-import http
 import os
+import sys
+from http import HTTPStatus
+
+import websockets
 
 # CONFIGURAÇÕES E GLOBAIS
 
@@ -90,9 +93,12 @@ async def broadcast_lobby_update():
 
 # Lógica para criação de nova sala
 async def handle_create_room(ws, data):
-    room_id = data.get("room_id")
+    room_id = (data.get("room_id") or "").strip()
     password = data.get("password")
 
+    if not room_id:
+        await send_error(ws, "Digite o nome da sala.")
+        return
     if room_id in ROOMS:
         await send_error(ws, "Nome de sala já existe.")
         return
@@ -129,9 +135,9 @@ async def handle_join_room(ws, data):
 
     await ws.send(json.dumps({"type": "ROOM_ACCEPTED", "room_id": room_id, "role": "GUEST"}))
 
-# RELAY DE SIMULAÇÃO (P2P)
+# RETRANSMISSÃO ENTRE OS DOIS PARTICIPANTES DA SALA
 
-# Repassa mensagens de simulação entre os pares da sala
+# O servidor não interpreta a simulação: repassa cada mensagem ao outro participante
 async def handle_simulation_message(ws, data):
     room_id = ws.current_room_id
     if not room_id or room_id not in ROOMS: return 
@@ -150,25 +156,31 @@ async def send_error(ws, msg):
     await ws.send(json.dumps({"type": "ERROR", "message": msg}))
     
     
-# INTERCEPTAÇÃO DE HEALTH CHECKS HTTP 
+# VERIFICAÇÃO DE SAÚDE (health check)
+# O Render confere se o serviço está no ar com um GET comum. Pedidos que não pedem WebSocket
+# recebem "OK"; os de WebSocket seguem para o handshake normalmente, em qualquer caminho.
+# Na versão 15 da biblioteca websockets, a resposta precisa ser criada com connection.respond().
 async def process_request(connection, request):
-    if request.path == "/":
-        return http.HTTPStatus.OK, [], b"OK\n"
+    if request.headers.get("Upgrade", "").lower() != "websocket":
+        return connection.respond(HTTPStatus.OK, "OK\n")
     return None
 
 # INICIALIZAÇÃO DO SERVIDOR
 
 async def main():
     porta = int(os.environ.get("PORT", 8000))
-    
+
+    try:
+        servidor = await websockets.serve(handler_wrapper, "0.0.0.0", porta, process_request=process_request)
+    except OSError as erro:
+        if erro.errno != errno.EADDRINUSE:
+            raise
+        print(f"A porta {porta} já está em uso: provavelmente outro servidor do simulador ainda está rodando.")
+        print(f"Pare-o com Ctrl+C no terminal dele, ou rode: fuser -k {porta}/tcp")
+        sys.exit(1)
+
     print(f"TCP SERVER ATIVO (PORTA {porta})")
-    
-    async with websockets.serve(
-        handler_wrapper, 
-        "0.0.0.0", 
-        porta, 
-        process_request=process_request
-    ):
+    async with servidor:
         await asyncio.get_running_loop().create_future()
 
 if __name__ == "__main__":
