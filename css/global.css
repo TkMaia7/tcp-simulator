@@ -1,10 +1,22 @@
 /* CONFIGURAÇÃO BASE E LAYOUT */
 
+/* Fontes: sem serifa para textos e botões; monoespaçada só para números, logs e pacotes */
+:root {
+    --fonte-texto: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fonte-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Ícones SVG: herdam a cor e o tamanho do texto ao redor */
+.svg-icon {
+    width: 1.1em; height: 1.1em; vertical-align: -0.18em;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
 /* Definições globais do corpo da página: cores, fonte e centralização */
 body {
     background-color: #0d1117; /* GitHub Dark Dimmed Background */
     color: #c9d1d9;            /* Texto Principal */
-    font-family: 'Courier New', Courier, monospace;
+    font-family: var(--fonte-texto);
     
     /* Centraliza o container na tela */
     display: flex;
@@ -33,7 +45,7 @@ body {
 header { margin-bottom: 20px; text-align: center; flex-shrink: 0;}
 
 /* Estilos de texto do cabeçalho */
-h1 { margin: 0; font-size: 1.8rem; color: #c9d1d9; }
+h1 { margin: 0; font-size: 1.8rem; color: #c9d1d9; font-family: var(--fonte-mono); letter-spacing: 1px; }
 .highlight { color: #58a6ff; }
 .subtitle { color: #8b949e; font-size: 0.9rem; margin-top: 5px; }
 
@@ -69,7 +81,7 @@ button:disabled { background: #21262d; color: #484f58; cursor: not-allowed; bord
 }
 
 /* Elementos internos do modal */
-.modal-icon { font-size: 3rem; margin-bottom: 10px; }
+.modal-icon { font-size: 3rem; margin-bottom: 10px; color: #d29922; line-height: 1; }
 .modal-box h3 { margin: 10px 0; color: #c9d1d9; }
 .modal-box p { color: #8b949e; margin-bottom: 25px; }
 
