@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TCP Simulator</title>
     <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Aplica o tema salvo antes de desenhar a página, para não piscar o tema escuro -->
+    <script>try { if (localStorage.getItem("tcp-simulator-tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}</script>
     
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/lobby.css">
@@ -18,6 +20,7 @@
         <header>
             <h1>TCP <span class="highlight">SIMULATOR</span></h1>
             <div class="subtitle">Simulador Interativo da Camada de Transporte</div>
+            <button id="botao-tema" class="botao-tema" type="button" onclick="alternarTema()"></button>
         </header>
 
         <div id="lobby-screen">

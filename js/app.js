@@ -8,6 +8,7 @@ let tcpState = "CLOSED";
 let currentRoom = null;
 let myRole = "GUEST"; 
 
+// Porta sorteada na faixa de portas dinâmicas (49152–65535), como faz o sistema operacional
 const myRealPort = Math.floor(Math.random() * (65535 - 49152 + 1)) + 49152;
 // Número de sequência inicial (ISN) sorteado, como no TCP real
 function sortearISN() { return Math.floor(Math.random() * 1000) + 100; }
@@ -20,7 +21,7 @@ function tamanhoEmBytes(texto) { return texto ? new TextEncoder().encode(texto).
 
 // Configurações do Laboratório do Caos
 const PACKET_SPEED = 0.4;      // % do cabo percorrido a cada 16 ms (≈ 3,8 s de ponta a ponta)
-const TIMEOUT_DURATION = 10000;
+const TIMEOUT_DURATION = 10000; // tempo limite de retransmissão, em ms de simulação
 
 let simTime = 0;               
 let isChaosMode = false;
@@ -51,8 +52,34 @@ const ICONES = {
     down: svg('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'),
     zap: svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
     copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
-    trash: svg('<polyline points="3 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/>')
+    trash: svg('<polyline points="3 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/>'),
+    sol: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    lua: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')
 };
+
+// TEMA: o escuro é o padrão; a escolha fica salva no navegador de cada aluno
+const CHAVE_TEMA = "tcp-simulator-tema";
+const botaoTema = document.getElementById("botao-tema");
+
+function temaAtual() { return document.documentElement.dataset.tema === "claro" ? "claro" : "escuro"; }
+
+function aplicarTema(tema) {
+    if (tema === "claro") document.documentElement.dataset.tema = "claro";
+    else delete document.documentElement.dataset.tema;
+    // O botão mostra o tema para o qual ele leva
+    const proximo = (tema === "claro") ? "escuro" : "claro";
+    botaoTema.innerHTML = (proximo === "claro") ? ICONES.sol : ICONES.lua;
+    botaoTema.title = `Mudar para o tema ${proximo}`;
+    botaoTema.setAttribute("aria-label", botaoTema.title);
+}
+
+function alternarTema() {
+    const novoTema = (temaAtual() === "claro") ? "escuro" : "claro";
+    aplicarTema(novoTema);
+    try { localStorage.setItem(CHAVE_TEMA, novoTema); } catch (e) { /* navegação privada pode bloquear o armazenamento */ }
+}
+
+aplicarTema(temaAtual());
 
 // ELEMENTOS DO DOM
 
@@ -113,7 +140,7 @@ function conectarWS() {
     const url = local ? "ws://localhost:8000/ws" : "wss://tcp-simulator.onrender.com/ws";
     ws = new WebSocket(url);
 
-    ws.onopen = () => { lobbyMsg.innerText = "Conectado. Carregando salas..."; lobbyMsg.style.color = "#3fb950"; };
+    ws.onopen = () => { lobbyMsg.innerText = "Conectado. Carregando salas..."; lobbyMsg.style.color = "var(--cor-verde)"; };
 
     ws.onmessage = (event) => {
         try {
@@ -128,7 +155,7 @@ function conectarWS() {
                     myRole = msg.role;
                     if (msg.role === "HOST") {
                         logSistema("Sala criada (HOST).");
-                        atualizarStatusTopo("Aguardando P2...", "#e3b341");
+                        atualizarStatusTopo("Aguardando P2...", "var(--cor-amarelo)");
                     } else {
                         logSistema("Entrou como GUEST.");
                         notificarConexaoEstabelecida();
@@ -137,7 +164,7 @@ function conectarWS() {
                     break;
                 case "ERROR": mostrarErroLobby(msg.message); break;
 
-                // Mensagens de Conexão P2P
+                // Mensagens sobre o parceiro da sala (repassadas pelo servidor)
                 case "PEER_JOINED": logSistema("Parceiro entrou!"); notificarConexaoEstabelecida(); anunciarPorta(); break;
                 case "PEER_LEFT":
                     if(isChaosMode) toggleChaosMode(false, false);
@@ -211,7 +238,7 @@ function renderizarListaSalas(salas) {
         const nome = document.createElement("span"); nome.className = "room-item-name"; nome.textContent = sala;
         const acao = document.createElement("span"); acao.className = "room-item-action"; acao.textContent = "Selecionar";
         div.append(nome, acao);
-        div.onclick = () => { roomNameInput.value = sala; roomPassInput.focus(); lobbyMsg.innerText = `Sala "${sala}" selecionada.`; lobbyMsg.style.color = "#58a6ff"; };
+        div.onclick = () => { roomNameInput.value = sala; roomPassInput.focus(); lobbyMsg.innerText = `Sala "${sala}" selecionada.`; lobbyMsg.style.color = "var(--cor-azul)"; };
         listaSalasContainer.appendChild(div);
     });
 }
@@ -221,7 +248,7 @@ function criarSala() { if(validarWS()) ws.send(JSON.stringify({type: "CREATE_ROO
 function entrarSala() { if(validarWS()) ws.send(JSON.stringify({type: "JOIN_ROOM", room_id: roomNameInput.value, password: roomPassInput.value})); }
 
 // Feedback visual do Lobby
-function mostrarErroLobby(m) { lobbyMsg.innerText=m; lobbyMsg.style.color="#ff7b72"; }
+function mostrarErroLobby(m) { lobbyMsg.innerText=m; lobbyMsg.style.color="var(--cor-vermelho-texto)"; }
 
 // Transição de tela Lobby / Simulador
 function entrarNoSimulador(id) { currentRoom = id; lobbyScreen.style.display="none"; workspaceScreen.style.display="block"; document.getElementById("display-room-name").innerText = id; }
@@ -393,10 +420,10 @@ function adicionarNoChat(m,t) { const d=document.createElement("div"); d.classNa
 function animarRecebimento(p) { criarElementoPacote(p.type, "left"); setTimeout(()=>processarRecebimento(p), 1500); }
 function criarElementoPacote(t,d) { const el=document.createElement("div"); el.className=`packet ${t} ${d==="right"?"anim-right":"anim-left"}`; el.innerText=t; packetLayer.appendChild(el); setTimeout(()=>el.remove(), 1600); }
 function atualizarStatusTopo(t,c) { const e=document.getElementById("display-status"); e.innerText=t; e.style.color=c; }
-function notificarConexaoEstabelecida() { atualizarStatusTopo("Parceiro Conectado", "#3fb950"); }
-function mostrarModalDesconexao() { document.getElementById("modal-overlay").style.display="flex"; atualizarStatusTopo("Parceiro Saiu", "#ff7b72"); }
+function notificarConexaoEstabelecida() { atualizarStatusTopo("Parceiro Conectado", "var(--cor-verde)"); }
+function mostrarModalDesconexao() { document.getElementById("modal-overlay").style.display="flex"; atualizarStatusTopo("Parceiro Saiu", "var(--cor-vermelho-texto)"); }
 function voltarLobby() { location.reload(); }
-function reiniciarSala() { document.getElementById("modal-overlay").style.display="none"; resetarLocalmente(); atualizarStatusTopo("Aguardando...", "#e3b341"); }
+function reiniciarSala() { document.getElementById("modal-overlay").style.display="none"; resetarLocalmente(); atualizarStatusTopo("Aguardando...", "var(--cor-amarelo)"); }
 
 // LABORATÓRIO DO CAOS
 
@@ -753,14 +780,14 @@ function aplicarPausa(estado, quemPausou) {
     chaosEditorArea.classList.remove("blocked");
     if (isPaused) {
         btnPauseToggle.innerHTML = (pausedBy === myId) ? `${ICONES.play} CONTINUAR` : `${ICONES.lock} PARCEIRO EDITANDO`;
-        btnPauseToggle.style.backgroundColor = (pausedBy === myId) ? "#3fb950" : "#57606a";
+        btnPauseToggle.style.backgroundColor = (pausedBy === myId) ? "var(--cor-verde)" : "var(--cor-texto-apagado)";
         btnPauseToggle.disabled = (pausedBy !== myId);
         chaosEditorArea.classList.remove("hidden");
         if(pausedBy !== myId && pausedBy !== null) chaosEditorArea.classList.add("blocked");
         else renderEditor(); 
     } else {
         btnPauseToggle.innerHTML = `${ICONES.pause} PAUSAR TUDO`;
-        btnPauseToggle.style.backgroundColor = "#da3633";
+        btnPauseToggle.style.backgroundColor = "var(--cor-vermelho)";
         btnPauseToggle.disabled = false;
         chaosEditorArea.classList.add("hidden");
         startChaosEngine();
@@ -837,7 +864,7 @@ function aplicarEdicaoRemota(data) {
 function triggerNodeFlash(isReverse, isCorrupted) {
     const idx = isReverse ? 0 : 1; const node = chaosNodes[idx];
     if(node) {
-        node.style.boxShadow = isCorrupted ? "0 0 20px red" : "0 0 20px #3fb950";
+        node.style.boxShadow = isCorrupted ? "0 0 20px var(--cor-vermelho)" : "0 0 20px var(--cor-verde)";
         setTimeout(() => node.style.boxShadow = "none", 200);
     }
 }
