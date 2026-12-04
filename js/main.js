@@ -26,6 +26,7 @@ function ligarSimulador() {
     ligar("msg-input", "keydown", (evento) => { if (evento.key === "Enter") enviarMensagem(); });
     ligar("btn-sair-sala", "click", voltarAoLobby);
     ligar("btn-open-chaos", "click", alternarLaboratorio);
+    ligar("btn-limpar-diagrama", "click", limparDiagrama);
     ligar("btn-aguardar-parceiro", "click", aguardarNovoParceiro);
     ligar("btn-voltar-lobby", "click", voltarAoLobby);
 }
@@ -41,6 +42,7 @@ function ligarLaboratorio() {
 }
 
 aplicarTema(temaAtual());
+iniciarDiagrama();
 ligarCabecalho();
 ligarLobby();
 ligarSimulador();

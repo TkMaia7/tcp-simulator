@@ -203,12 +203,14 @@ function enviarMensagem() {
 
 function aoEnviarSegmento(segmento) {
     atualizarInspetor(segmento);
+    registrarSegmentoNoDiagrama(segmento, "enviado");
     animarSegmento(segmento.type, "direita");
     canal.enviar(segmento);
 }
 
 // O segmento só é processado depois de atravessar o cabo na tela
 function receberSegmentoTcp(segmento) {
+    registrarSegmentoNoDiagrama(segmento, "recebido");
     animarSegmento(segmento.type, "esquerda");
     setTimeout(() => {
         atualizarInspetor(segmento);
@@ -218,6 +220,7 @@ function receberSegmentoTcp(segmento) {
 
 function aoMudarMeuEstado(estado) {
     exibirEstado(tela.meuEstado, estado);
+    registrarEstadoNoDiagrama("voce", estado);
     habilitarControles(estado);
     tela.cabo.classList.toggle("connected", estado === "ESTABLISHED");
     if (salaAtual) canal.enviar({ type: "STATE_INFO", estado });
@@ -260,6 +263,7 @@ function exibirEstado(selo, estado) {
 // O selo do parceiro mostra o estado que ele informou, não um palpite deste lado
 function mostrarEstadoDoParceiro(estado) {
     exibirEstado(tela.estadoDoParceiro, estado || "SEM_PARCEIRO");
+    registrarEstadoNoDiagrama("parceiro", estado);
 }
 
 // INSPETOR, CHAT, HISTÓRICO E ANIMAÇÃO
