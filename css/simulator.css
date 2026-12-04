@@ -178,9 +178,22 @@
     .wire-container { margin: 0 5px; height: 50px; }
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .controls button { height: auto; padding: 15px; }
+    .controls .btn-exit { grid-column: 1 / -1; }   /* o terceiro botão ocupa a linha inteira */
     .chat-window { height: 150px; }
     .inspector-box { min-height: 300px; }
 }
+
+/* CELULAR: pacotes menores, que param antes do fim do cabo em vez de passar por cima do nó */
+@keyframes moveRightCelular { 0% { left: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 52px); opacity: 0; } }
+@keyframes moveLeftCelular { 0% { left: calc(100% - 52px); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 0; opacity: 0; } }
+@media (max-width: 600px) {
+    #packet-layer .packet { min-width: 0; width: 52px; padding: 4px 0; font-size: 0.6rem; box-sizing: border-box; }
+    .anim-right { animation-name: moveRightCelular; }
+    .anim-left { animation-name: moveLeftCelular; }
+    .chat-window { height: 110px; }
+    .diagrama-corpo { height: 220px; }
+}
+
 /* DIAGRAMA DE SEQUÊNCIA (js/diagrama.js) */
 
 .diagrama-box {

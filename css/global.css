@@ -218,3 +218,13 @@ button:disabled { background: var(--cor-superficie-elevada); color: var(--cor-te
     .subtitle { font-size: 0.8rem; }
 }
 
+
+/* CELULAR: os botões de ajuda e tema saem de cima do título e ganham uma linha própria */
+@media (max-width: 600px) {
+    header { display: flex; flex-direction: column; }
+    .acoes-cabecalho { position: static; order: -1; justify-content: flex-end; margin-bottom: 6px; }
+    .botao-redondo { width: 40px; height: 40px; }
+    h1 { font-size: 1.3rem; }
+    .subtitle { font-size: 0.75rem; }
+    .main-container { padding: 12px; }
+}

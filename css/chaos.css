@@ -238,7 +238,40 @@
 /* RESPONSIVIDADE */
 
 @media (max-width: 768px) {
-    .chaos-stage { flex-direction: column; padding: 40px 20px; min-height: 250px; }
-    .chaos-wire-container { width: 100%; height: 4px; transform: rotate(90deg); margin: 60px 0; }
-    .chaos-controls { flex-direction: column; gap: 15px; }
+    .chaos-controls { flex-wrap: wrap; gap: 15px; }
+}
+
+/* CELULAR: o laboratório continua deitado, como no computador, porque o motor move os
+   pacotes na horizontal (left: x%); só os tamanhos diminuem para caber na tela */
+@media (max-width: 600px) {
+    #chaos-screen { padding: 12px; }
+    .chaos-header { padding-bottom: 10px; gap: 10px; }
+    .chaos-header h2 { font-size: 1rem; }
+    .btn-close-chaos { padding: 8px 14px; flex-shrink: 0; }
+
+    .chaos-stage { padding: 96px 8px 24px; min-height: 0; }   /* espaço em cima para o buffer */
+    .chaos-wire-container { margin: 0 6px; }
+    .node-icon { flex-direction: column; gap: 2px; padding: 6px 8px; font-size: 0.7rem; }
+    .node-icon .svg-icon { width: 20px; height: 20px; }
+
+    #chaos-packet-layer .packet { width: 32px; min-width: 0; padding: 0; height: 24px; top: -12px; font-size: 0.55rem; }
+    #chaos-packet-layer .packet.ACK { width: 28px; height: 28px; top: -14px; font-size: 0.5rem; }
+
+    /* O buffer cresce para cima e quebra linha, para caber até 9 pacotes na largura da tela */
+    .chaos-buffer-zone {
+        top: auto; bottom: calc(100% + 8px); min-width: 0; height: auto; padding: 4px 6px; gap: 4px;
+        flex-wrap: wrap; width: max-content; max-width: 230px; box-sizing: border-box;
+    }
+    .chaos-buffer-zone::before { font-size: 0.6rem; top: -16px; white-space: nowrap; }
+    .packet.buffered { min-width: 32px; height: 20px; line-height: 20px; font-size: 0.55rem !important; padding: 0 2px; }
+
+    .chaos-controls { flex-direction: column; align-items: stretch; padding: 14px; gap: 12px; }
+    .control-group { justify-content: center; }
+    .btn-fire, .btn-pause { width: 100%; min-width: 0; padding: 12px; }
+    .divider-v { display: none; }
+
+    .chaos-editor h3 { font-size: 1rem; }
+    .packet-card { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
+    .packet-actions { justify-content: space-between; }
+    .packet-actions button { width: 44px; height: 40px; }   /* alvo de toque confortável */
 }
