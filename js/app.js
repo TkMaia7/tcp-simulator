@@ -110,7 +110,7 @@ function conectarWS() {
     // Aberto em localhost (teste local), usa o servidor local; no GitHub Pages, usa o servidor do Render
     const host = window.location.hostname;
     const local = (host === "localhost" || host === "127.0.0.1" || host === "");
-    const url = local ? "ws://localhost:8000" : "wss://tcp-simulator.onrender.com/ws";
+    const url = local ? "ws://localhost:8000/ws" : "wss://tcp-simulator.onrender.com/ws";
     ws = new WebSocket(url);
 
     ws.onopen = () => { lobbyMsg.innerText = "Conectado. Carregando salas..."; lobbyMsg.style.color = "#3fb950"; };
