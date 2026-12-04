@@ -1,154 +1,89 @@
-# TCP Simulator 
+# TCP Simulator
 
-<p align="center">
-  <img src="Logo.png" width="35%">
-</p>
+Simulador interativo do protocolo TCP, feito como objeto de aprendizagem para a disciplina de Redes de Computadores (Trabalho de Conclusão de Curso, Bacharelado em Sistemas de Informação, IFNMG – Campus Januária).
 
-## 📌 Sobre o Projeto
+**Acesse:** https://tkmaia7.github.io/tcp-simulator/
 
-O TCP Simulator é uma ferramenta educacional interativa desenvolvida para visualizar e simular o comportamento do protocolo TCP (Transmission Control Protocol). O objetivo é transformar conceitos abstratos de redes de computadores, como *Three-Way Handshake*, controle de fluxo e retransmissão, em uma experiência visual e prática.
+O aluno abre uma conexão TCP com um colega (ou com um parceiro virtual), troca mensagens e acompanha, passo a passo, os estados da conexão, os números de sequência e de confirmação e o cabeçalho de cada segmento. No **Laboratório do Caos**, pode pausar o tempo e corromper, duplicar, excluir ou reordenar pacotes para ver como o TCP se recupera.
 
-O sistema permite que dois usuários se conectem em uma sala virtual e troquem pacotes em tempo real, visualizando a mudança de estados da conexão.
+## Funcionalidades
 
-Destaque para o Laboratório de Caos, um modo onde é possível "quebrar" a rede propositalmente (perda de pacotes, corrupção e reordenação) para observar como o protocolo TCP reage e se recupera.
+- **Handshake de três vias e encerramento** com todos os estados (SYN_SENT, SYN_RCVD, ESTABLISHED, FIN_WAIT_1/2, CLOSE_WAIT, LAST_ACK, CLOSING, TIME_WAIT), incluindo abertura e encerramento simultâneos.
+- **Números de sequência e confirmação** contados em bytes (UTF-8), com número inicial sorteado a cada conexão.
+- **Inspetor de pacotes:** portas, SEQ, ACK, tamanho, flags e carga útil do último segmento.
+- **Histórico de eventos:** cada segmento enviado e recebido e cada mudança de estado, com o tempo decorrido.
+- **Estado real do parceiro:** o selo do outro lado mostra o estado que ele informou. Passar o mouse sobre um estado mostra o que ele significa.
+- **Laboratório do Caos:** rajadas de 3, 5 ou 10 segmentos; buffer de segmentos fora de ordem; ACK cumulativo e ACK duplicado; retransmissão por tempo esgotado, com temporizador único.
+- **Modo solo:** um parceiro virtual responde com a mesma lógica de um colega, sem precisar de servidor.
+- **Guia de uso** dentro do sistema (botão "?") e **tema claro** opcional.
 
----
+## Simplificações em relação ao TCP real
 
-## 🔗 Acesso Online
+O simulador prioriza a visualização. Estas diferenças são intencionais:
 
-Você pode acessá-lo através do link abaixo:
+| Mecanismo | No simulador | No TCP (RFC 9293) |
+| --- | --- | --- |
+| Transporte | Os segmentos são mensagens JSON trocadas pela aplicação, sobre WebSocket | Segmentos IP reais |
+| Estado LISTEN | Não aparece separado: um lado em CLOSED já aceita um SYN | Estado próprio do lado passivo |
+| TIME_WAIT | 2 segundos | 2×MSL (até alguns minutos) |
+| Confirmação de dados no modo normal | O receptor não envia ACK para cada mensagem | Todo dado é confirmado |
+| Tamanho no Laboratório | Cada segmento representa 100 bytes | Tamanho real dos dados |
+| Tempo limite de retransmissão | Fixo (10 s de simulação); desiste após 3 tentativas | Calculado a partir do tempo de ida e volta |
+| Checksum | Marcação "corrompido" no pacote | Soma de verificação calculada |
+| Controle de fluxo e de congestionamento | Fora do escopo desta versão | Janela de recepção e janela de congestionamento |
 
-👉 **[https://tcpsimulator.duckdns.org/](https://tcpsimulator.duckdns.org/)**
+## Como rodar localmente
 
-> **Nota:** Como o projeto utiliza infraestrutura acadêmica (AWS Academy), o servidor pode estar ocasionalmente offline.
+Requisitos: [uv](https://docs.astral.sh/uv/) e Python 3.12 ou superior.
 
----
-
-## 🎯 Funcionalidades Principais
-
-O simulador vai muito além de uma simples animação, implementando lógicas reais do protocolo:
-
-- **🤝 Conexão Realista:** Simulação completa do *Three-Way Handshake* (SYN, SYN-ACK, ACK) e encerramento (FIN).
-- **📦 Inspeção de Pacotes:** Visualização detalhada de cabeçalhos (Portas, Flags, Números de Sequência e ACK).
-- **🧪 Laboratório de Caos:** Um ambiente de testes onde o usuário pode:
-  - Simular perda de pacotes (Timeouts).
-  - Corromper dados (Checksum error).
-  - Reordenar pacotes (Buffer de Reordenação visual).
-  - Disparar rajadas de dados (Burst).
-- **🔄 Buffer de Reordenação:** Visualização gráfica de como o TCP organiza pacotes fora de ordem.
-- **🌐 Multiplayer via WebSocket:** Salas privadas para pareamento P2P simulado.
-
----
-
-## 📖 Justificativa Acadêmica
-
-Este projeto aplica conceitos fundamentais de Redes de Computadores e Sistemas Distribuídos:
-
-- **Máquina de Estados:** Implementação fiel dos estados TCP (`LISTEN`, `SYN_SENT`, `ESTABLISHED`, `TIME_WAIT`, etc.).
-- **Comunicação Assíncrona:** Uso de WebSockets para garantir baixa latência na sincronização visual entre clientes.
-- **Confiabilidade sobre canal não confiável:** O "Chaos Lab" demonstra como o TCP garante a entrega de dados mesmo em redes instáveis.
-
----
-
-## 📂 Estrutura do Projeto
-
-A organização dos arquivos segue uma separação clara entre Frontend (Visual) e Backend (Sinalização):
-```
-/tcp-simulator/
-│── index.html           # Ponto de entrada (Single Page Application)
-│── favicon.png          # Ícone
-│
-│── css/                 # Estilização Modular
-│   ├── global.css       # Estilos base e reset
-│   ├── lobby.css        # Estilos da tela de seleção de salas
-│   ├── simulator.css    # Estilos do simulator principal
-│   ├── chaos.css        # Estilos do Laboratório de Caos 
-│
-│── js/
-│   ├── app.js           # Lógica do Cliente (WebSocket, Física, DOM)
-│
-│── server.py            # Servidor WebSocket (Python Asyncio)
-
-```
-
----
-
-## 🚀 Tecnologias Utilizadas
-
-### Backend 
-
-Python com a biblioteca `websockets` para criar um servidor leve e extremamente rápido, capaz de gerenciar múltiplas salas simultaneamente sem o overhead de frameworks web tradicionais.
-
-**📌 Destaques:**
-
-* **Python Asyncio:** Gerenciamento de concorrência nativa.
-* **Websockets Lib:** Protocolo puro para comunicação full-duplex.
-
-### Frontend 
-
-Desenvolvido com Vanilla JavaScript, focado em manipulação direta do DOM para garantir performance nas animações dos pacotes.
-
-**📌 Destaques:**
-
-* **CSS3:** Para o movimento fluido dos pacotes nos "fios".
-* **HTML5:** Estrutura semântica.
-
-### Infraestrutura
-
-* **AWS EC2:** O servidor foi implantado em uma instância na nuvem para testes reais de latência e conexão P2P.
-
----
-
-## 🔧 Como Rodar o Projeto
-
-### Pré-requisitos
-
-* Python 3.8+
-* Navegador moderno (Chrome/Firefox/Edge)
-
-### 1. Configurar e Rodar o Backend
-
-1. **Clone o repositório:**
-
-```
+```bash
 git clone https://github.com/TkMaia7/tcp-simulator.git
 cd tcp-simulator
+
+# Terminal 1: servidor de salas (ws://localhost:8000)
+uv run server.py
+
+# Terminal 2: site
+python3 -m http.server 5500
 ```
 
-2. **Crie e ative o ambiente virtual (Recomendado):**
+Abra http://localhost:5500 em duas janelas (uma normal e uma anônima) para simular dois alunos. Aberto em `localhost`, o site usa o servidor local; publicado, usa o servidor do Render. O modo solo funciona mesmo sem o servidor.
 
-* **Linux / macOS:**
-```
-python3 -m venv .venv
-source .venv/bin/activate
-```
+Se aparecer "A porta 8000 já está em uso", outro servidor ainda está rodando: pare-o com Ctrl+C no terminal dele ou rode `fuser -k 8000/tcp`.
 
-* **Windows:**
-```
-python -m venv .venv
-.venv\Scripts\activate
-```
+## Estrutura
 
-3. **Instale a dependência do servidor:**
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `server.py` | Servidor de salas: cria e lista salas (até 2 alunos) e repassa as mensagens entre os dois. Não interpreta a simulação. |
+| `index.html` | Telas: lobby, simulador, Laboratório do Caos, avisos e guia de uso. |
+| `js/util.js` | Funções de apoio e ícones SVG. |
+| `js/tema.js` | Tema escuro (padrão) e claro. |
+| `js/tcp.js` | `ExtremidadeTcp`: máquina de estados e numeração de um lado da conexão. |
+| `js/protocolo-laboratorio.js` | `EmissorCaos` e `ReceptorCaos`: ACK cumulativo, buffer e retransmissão do laboratório. |
+| `js/simulador.js` | Lobby, sala e tela principal (inspetor, histórico, chat, selos de estado). |
+| `js/laboratorio.js` | Animação, pausa e edição de pacotes do Laboratório do Caos. |
+| `js/rede.js` | Conexão com o servidor (com reconexão automática) e canal até o parceiro. |
+| `js/parceiro-virtual.js` | Parceiro do modo solo, com a mesma `ExtremidadeTcp` e o mesmo `ReceptorCaos`. |
+| `js/main.js` | Liga os botões às funções e inicia o sistema. |
+| `css/` | Estilos; todas as cores vêm de variáveis em `global.css`. |
 
-```
-pip install websockets
-```
+### Mensagens trocadas
 
-4. **Inicie o servidor:**
+| Mensagem | Quem envia | Conteúdo |
+| --- | --- | --- |
+| `CREATE_ROOM`, `JOIN_ROOM` | Aluno → servidor | Nome e senha da sala |
+| `ROOM_LIST`, `ROOM_ACCEPTED`, `ERROR` | Servidor → aluno | Lista de salas, entrada aceita (HOST ou GUEST), erro |
+| `PEER_JOINED`, `PEER_LEFT` | Servidor → aluno | O parceiro entrou ou saiu |
+| `SYN`, `SYN-ACK`, `ACK`, `DATA`, `FIN` | Aluno → parceiro | Segmento TCP: `tcp_seq`, `tcp_ack`, `tcp_sport`, `tcp_dport`, `payload` |
+| `PORT_INFO`, `STATE_INFO` | Aluno → parceiro | Porta de origem e estado atual |
+| `CHAOS_SYNC`, `CHAOS_SPAWN`, `CHAOS_PAUSE`, `CHAOS_EDIT`, `CHAOS_BUFFER_SYNC` | Aluno → parceiro | Abrir/fechar o laboratório, pacote lançado, pausa, edição e conteúdo do buffer |
 
-```
-python server.py
-# O servidor iniciará na porta 8000 (ws://0.0.0.0:8000)
-```
+## Publicação
 
-### 2. Rodar o Frontend
+- **Site:** GitHub Pages, a partir do ramo `deploy-render`.
+- **Servidor:** Render (plano gratuito), a partir do ramo `main`, em `wss://tcp-simulator.onrender.com/ws`. Sem uso, o serviço desliga e leva até cerca de 1 minuto para religar; o site avisa e reconecta sozinho.
 
-Como o Frontend é estático, você pode abri-lo de duas formas:
+## Licença
 
-* **Opção A (Simples):** Abra o arquivo `index.html` diretamente no navegador.
-* **Opção B (Recomendada):** Use o Live Server do VS Code para evitar problemas de cache ou CORS.
-
-> **Nota:** Certifique-se de que o endereço do WebSocket no arquivo `js/app.js` (`function conectarWS`) esteja apontando para `localhost:8000` (se rodar local) ou para o IP da sua instância AWS.
-
----
+[Creative Commons Atribuição-NãoComercial 4.0 Internacional](LICENSE).
