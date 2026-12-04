@@ -9,8 +9,14 @@ let currentRoom = null;
 let myRole = "GUEST"; 
 
 const myRealPort = Math.floor(Math.random() * (65535 - 49152 + 1)) + 49152;
-let currentSeq = Math.floor(Math.random() * 1000) + 100; 
-let currentAck = 0; 
+// Número de sequência inicial (ISN) sorteado, como no TCP real
+function sortearISN() { return Math.floor(Math.random() * 1000) + 100; }
+let currentSeq = sortearISN();
+let currentAck = 0;
+let synConsumido = false; // true depois que este lado já gastou 1 número de sequência com o SYN
+
+// Tamanho da carga útil em BYTES (UTF-8), não em caracteres: "ação" = 4 caracteres, 6 bytes
+function tamanhoEmBytes(texto) { return texto ? new TextEncoder().encode(texto).length : 0; }
 
 // Configurações do Laboratório de Caos
 const PACKET_SPEED = 0.4;      
@@ -171,7 +177,10 @@ function renderizarListaSalas(salas) {
     if (salas.length === 0) { listaSalasContainer.innerHTML = '<div class="empty-msg">Nenhuma sala criada.</div>'; return; }
     salas.forEach(sala => {
         const div = document.createElement("div"); div.className = "room-item";
-        div.innerHTML = `<span class="room-item-name">${sala}</span><span class="room-item-action">Selecionar</span>`;
+        // textContent em vez de innerHTML: um nome de sala com <script> não é executado
+        const nome = document.createElement("span"); nome.className = "room-item-name"; nome.textContent = sala;
+        const acao = document.createElement("span"); acao.className = "room-item-action"; acao.textContent = "Selecionar";
+        div.append(nome, acao);
         div.onclick = () => { roomNameInput.value = sala; roomPassInput.focus(); lobbyMsg.innerText = `Sala "${sala}" selecionada.`; lobbyMsg.style.color = "#58a6ff"; };
         listaSalasContainer.appendChild(div);
     });
@@ -196,7 +205,7 @@ function processarRecebimento(pacote) {
     logSistema(`RX [${pacote.type}] SEQ=${seq}`);
     
     // Cálculo do ACK (
-    let len = (pacote.payload) ? pacote.payload.length : 0;
+    let len = tamanhoEmBytes(pacote.payload);
     if (pacote.type === "SYN" || pacote.type === "FIN" || pacote.type === "SYN-ACK") len = 1;
     if (!isNaN(pacote.tcp_seq)) currentAck = pacote.tcp_seq + len;
 
@@ -208,9 +217,9 @@ function processarRecebimento(pacote) {
     
     // SIMULTANEOUS OPEN
     else if(tcpState==="SYN_SENT") {
-        if (pacote.type==="SYN-ACK") { 
-            currentSeq++; 
-            mudarEstado("ESTABLISHED"); 
+        if (pacote.type==="SYN-ACK") {
+            // O SYN já incrementou currentSeq em enviarPacote; incrementar de novo aqui deixava o SEQ 1 acima do correto
+            mudarEstado("ESTABLISHED");
             setTimeout(()=>enviarPacote("ACK"),1000); 
         } 
         else if (pacote.type === "SYN") { 
@@ -273,9 +282,14 @@ function processarRecebimento(pacote) {
 // Envia pacote padrão e cria animação visual
 function enviarPacote(tipo, payload = "") {
     let seq = currentSeq; let ack = currentAck;
-    if (tipo === "SYN" || tipo === "FIN") ack = 0;
-    if (tipo === "DATA") currentSeq += payload.length;
-    if (tipo === "SYN" || tipo === "FIN") currentSeq++; 
+    // Só o SYN inicial vai sem ACK; o FIN carrega o ACK do que já foi recebido
+    if (tipo === "SYN") ack = 0;
+    // SYN-ACK de abertura simultânea: este lado já enviou o SYN, então repete o mesmo ISN
+    if (tipo === "SYN-ACK" && synConsumido) seq = currentSeq - 1;
+    if (tipo === "DATA") currentSeq += tamanhoEmBytes(payload);
+    // SYN, SYN-ACK (quando é o primeiro SYN deste lado) e FIN consomem 1 número de sequência
+    if (tipo === "SYN" || (tipo === "SYN-ACK" && !synConsumido)) { currentSeq++; synConsumido = true; }
+    if (tipo === "FIN") currentSeq++;
     const pacote = { type: tipo, original_sender_id: myId, payload: payload, tcp_seq: seq, tcp_ack: ack, tcp_sport: myRealPort, tcp_dport: 80 };
     atualizarInspetor(pacote); criarElementoPacote(tipo, "right");
     if(ws && ws.readyState===1) ws.send(JSON.stringify(pacote));
@@ -305,12 +319,15 @@ function mudarEstado(novo) {
 function iniciarHandshake() { if (tcpState === "CLOSED") { mudarEstado("SYN_SENT"); enviarPacote("SYN"); } }
 function iniciarFin() { if (tcpState === "ESTABLISHED") { mudarEstado("FIN_WAIT_1"); enviarPacote("FIN"); } }
 function enviarMensagem() { if(msgInput.value){ adicionarNoChat(msgInput.value, "sent"); enviarPacote("DATA", msgInput.value); msgInput.value=""; msgInput.focus(); } }
-function resetarLocalmente() { mudarEstado("CLOSED"); currentSeq=100; currentAck=0; atualizarInspetor({type:"-",tcp_seq:0,tcp_ack:0,payload:""}); logSistema("Conexão resetada."); }
+function resetarLocalmente() { mudarEstado("CLOSED"); currentSeq=sortearISN(); currentAck=0; synConsumido=false; atualizarInspetor({type:"-",tcp_seq:0,tcp_ack:0,payload:""}); logSistema("Conexão resetada."); }
 
 // Helpers Visuais (Chat, Logs, Inspetor, Animação)
-function atualizarInspetor(p) { inspSeq.innerText=p.tcp_seq||0; inspAck.innerText=p.tcp_ack||0; inspLen.innerText=p.payload?p.payload.length:0; inspFlags.innerText=(p.type==="DATA")?"PSH":p.type; inspSport.innerText = p.tcp_sport || 0; inspDport.innerText = p.tcp_dport || 0; inspPayload.innerText = p.payload || "[Vazio]";}
+function atualizarInspetor(p) {
+    // Reinicia a animação .flash-text (definida em simulator.css) para destacar os valores atualizados
+    [inspSeq, inspAck, inspLen, inspFlags].forEach(el => { el.classList.remove("flash-text"); void el.offsetWidth; el.classList.add("flash-text"); });
+    inspSeq.innerText=p.tcp_seq||0; inspAck.innerText=p.tcp_ack||0; inspLen.innerText=tamanhoEmBytes(p.payload); inspFlags.innerText=(p.type==="DATA")?"PSH":p.type; inspSport.innerText = p.tcp_sport || 0; inspDport.innerText = p.tcp_dport || 0; inspPayload.innerText = p.payload || "[Vazio]";}
 function logSistema(m) { miniLog.innerText=`> ${m}`; }
-function adicionarNoChat(m,t) { chatWindow.innerHTML+=`<div class="chat-msg msg-${t}">${m}</div>`; chatWindow.scrollTop=chatWindow.scrollHeight; }
+function adicionarNoChat(m,t) { const d=document.createElement("div"); d.className=`chat-msg msg-${t}`; d.textContent=m; chatWindow.appendChild(d); chatWindow.scrollTop=chatWindow.scrollHeight; }
 function animarRecebimento(p) { criarElementoPacote(p.type, "left"); setTimeout(()=>processarRecebimento(p), 1500); }
 function criarElementoPacote(t,d) { const el=document.createElement("div"); el.className=`packet ${t} ${d==="right"?"anim-right":"anim-left"}`; el.innerText=t; packetLayer.appendChild(el); setTimeout(()=>el.remove(), 1600); }
 function atualizarStatusTopo(t,c) { const e=document.getElementById("display-status"); e.innerText=t; e.style.color=c; }
