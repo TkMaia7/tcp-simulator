@@ -36,7 +36,7 @@ function conectarServidor() {
 
 function avisarServidorAcordando() {
     if (conexaoComServidor.readyState !== WebSocket.CONNECTING) return;
-    mostrarStatusLobby("Acordando o servidor... no plano gratuito isso pode levar até 1 minuto. Enquanto isso, dá para praticar sozinho.", "aviso");
+    mostrarStatusLobby("Acordando o servidor... enquanto isso, dá para praticar sozinho.", "aviso");
 }
 
 function agendarReconexao() {
