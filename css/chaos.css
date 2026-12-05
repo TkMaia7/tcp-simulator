@@ -123,9 +123,10 @@
 /* ESTILOS DE PACOTES */
 
 /* Pacote padrão viajando na rede */
+/* min-width e padding zerados: a regra geral de .packet (simulador) deixava o ACK oval */
 #chaos-packet-layer .packet {
-    position: absolute; top: -14px; 
-    width: 36px; height: 28px;
+    position: absolute; top: -14px;
+    width: 44px; min-width: 0; padding: 0; height: 28px;
     background: var(--cor-azul); color: var(--cor-texto-sobre-destaque);
     font-size: 0.7rem; font-weight: bold; font-family: var(--fonte-mono);
     display: flex; align-items: center; justify-content: center;
@@ -141,9 +142,9 @@
 }
 #chaos-packet-layer .packet.ACK {
     background: var(--cor-amarelo) !important; border-color: var(--cor-laranja-escuro) !important;
-    color: var(--cor-texto-sobre-destaque); border-radius: 50%; width: 28px; height: 28px;
+    color: var(--cor-texto-sobre-destaque); border-radius: 50%; width: 32px; height: 32px; top: -16px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.7rem; z-index: 5;
+    font-size: 0.6rem; z-index: 5;
 }
 #chaos-packet-layer .packet.corrupted {
     background: var(--cor-vermelho) !important; border: 2px dashed var(--cor-vermelho-claro) !important;
