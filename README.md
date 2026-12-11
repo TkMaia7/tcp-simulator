@@ -86,4 +86,4 @@ Se aparecer "A porta 8000 já está em uso", outro servidor ainda está rodando:
 
 ## Licença
 
-[Creative Commons Atribuição-NãoComercial 4.0 Internacional](LICENSE).
+[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
